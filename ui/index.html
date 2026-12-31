@@ -1,0 +1,604 @@
+<!DOCTYPE html><html lang="ta"><head><meta charset="utf-8"><title>வேல் நண்பன் · Murugan Companion</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{
+  color-scheme:dark;
+  --bg0:#060911;--bg1:#0c1224;--panel:#10172b;--card:#131b32;--card2:#0e1426;
+  --gold:#e8c15f;--gold2:#b98826;--gold-line:rgba(232,193,95,.28);--gold-soft:rgba(232,193,95,.12);
+  --txt:#f7f2e4;--mut:#9fa4b5;--call:#22d38a;--put:#ff5c6e;--wait:#f5b832;
+  --radius:16px;--shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(1100px 580px at 48% -12%,#1c274d 0%,#0b1020 48%,#060810 100%);
+  color:var(--txt);font:13.5px/1.48 "Nirmala UI","Noto Sans Tamil",system-ui,sans-serif;
+  display:grid;grid-template-columns:236px minmax(0,1fr) 332px;height:100vh;overflow:hidden;
+}
+/* ---- Left Sidebar ---- */
+aside{
+  background:linear-gradient(180deg,#0f162a 0%,#090d19 100%);
+  border-right:1px solid var(--gold-line);padding:15px 12px 12px;
+  display:flex;flex-direction:column;gap:8px;overflow:auto;min-width:0;
+  scrollbar-width:thin;scrollbar-color:#c9a24a55 transparent;
+}
+.brand{text-align:center;padding-bottom:8px;border-bottom:1px solid rgba(232,193,95,.16)}
+.logo{width:96px;height:96px;margin:0 auto;filter:drop-shadow(0 6px 14px rgba(232,193,95,.25))}
+h1{font-family:Georgia,"Nirmala UI",serif;font-size:18px;margin:6px 0 0;color:var(--gold);letter-spacing:.4px}
+.sub{font-size:11px;color:#d6be86;opacity:.85}
+#user{font-weight:700;font-size:12.5px;margin-top:3px;color:var(--txt)}
+.status-pill{display:inline-flex;align-items:center;gap:6px;margin-top:5px;padding:2px 9px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.4px;background:rgba(34,211,138,.12);border:1px solid rgba(34,211,138,.4);color:var(--call)}
+.status-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor;animation:liveDot 1.6s infinite}
+.status-pill.pause{background:rgba(245,184,50,.12);border-color:rgba(245,184,50,.4);color:var(--wait)}
+.status-pill.stop{background:rgba(255,92,110,.12);border-color:rgba(255,92,110,.4);color:var(--put)}
+@keyframes liveDot{50%{opacity:.35}}
+
+nav#tabs{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+nav button{
+  display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;
+  padding:9px 11px;border-radius:11px;font-weight:600;
+  background:rgba(255,255,255,.025);border:1px solid rgba(232,193,95,.16);transition:all .18s ease;
+}
+nav button:hover{border-color:var(--gold);background:var(--gold-soft);transform:translateX(2px)}
+nav button.on{background:linear-gradient(135deg,#f5d887,#bf8e28);color:#171000;border-color:#f5d887;box-shadow:0 6px 18px rgba(232,193,95,.25)}
+nav button small{font-size:10.5px;font-variant-numeric:tabular-nums;opacity:.9}
+nav button.on small{color:#2a1d00;font-weight:700}
+
+/* FIXED: NSE/BSE select never clips or hides! */
+#addstock{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(232,193,95,.14);width:100%;min-width:0}
+#addstock .addrow{display:grid;grid-template-columns:minmax(0,1fr) 68px;gap:6px;width:100%;min-width:0}
+#addstock input,#addstock select{min-width:0;width:100%;padding:8px 8px}
+#addstock select{cursor:pointer;font-size:12px;font-weight:600;padding:8px 4px}
+#dock{margin-top:auto;display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid rgba(232,193,95,.16)}
+.blessing{text-align:center;font-size:11px;color:#c9b481;opacity:.8;margin-top:2px}
+
+/* ---- Inputs & Buttons ---- */
+button,input,select{
+  font:inherit;color:inherit;background:var(--card2);border:1px solid var(--gold-line);
+  border-radius:10px;padding:8px 11px;transition:border-color .15s,background .15s,transform .12s;
+}
+button{cursor:pointer}
+button:hover{border-color:var(--gold);background:#1b2542}
+button:active{transform:scale(.98)}
+button.on{background:linear-gradient(135deg,#f5d887,#bf8e28);color:#171000;border-color:#f5d887;font-weight:700}
+input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 2px rgba(232,193,95,.18)}
+
+/* ---- Main & Side ---- */
+main{padding:14px 16px;overflow:auto;min-width:0;scrollbar-width:thin;scrollbar-color:#c9a24a55 transparent}
+.side{
+  padding:14px 13px;overflow:auto;border-left:1px solid var(--gold-line);
+  background:linear-gradient(180deg,rgba(14,20,38,.72),rgba(8,11,22,.88));
+  scrollbar-width:thin;scrollbar-color:#c9a24a55 transparent;min-width:0;
+}
+.card{
+  background:linear-gradient(160deg,#151e37 0%,#0e1426 100%);
+  border:1px solid var(--gold-line);border-radius:var(--radius);
+  padding:13px 15px;margin-bottom:12px;box-shadow:var(--shadow);
+}
+.card>b{display:flex;align-items:center;justify-content:space-between;font-family:Georgia,"Nirmala UI",serif;color:var(--gold);font-size:14px;letter-spacing:.3px;margin-bottom:6px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.row .card{margin:0;padding:12px 14px}
+.big{font-family:Georgia,"Nirmala UI",serif;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.2px;line-height:1.2}
+.mut{color:var(--mut);font-size:11.8px}
+.call{color:var(--call)}.put{color:var(--put)}.wait{color:var(--wait)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .card{margin-bottom:12px}
+
+/* ---- Chart ---- */
+.chart-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.legend{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--mut)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:10px;height:3px;border-radius:2px}
+.chart-wrap{position:relative}
+canvas#chart{width:100%;height:320px;display:block;border-radius:10px;background:linear-gradient(180deg,rgba(7,10,20,.65),rgba(9,13,25,.9));cursor:crosshair}
+#ctip{position:absolute;top:8px;left:10px;pointer-events:none;background:rgba(10,14,28,.92);border:1px solid var(--gold-line);border-radius:9px;padding:5px 9px;font-size:11px;font-variant-numeric:tabular-nums;display:none;box-shadow:0 4px 12px #0008}
+
+/* ---- Trade Levels & Meter ---- */
+.lv{display:flex;gap:8px;margin-top:8px}
+.lv>div{flex:1;background:rgba(7,10,20,.72);border:1px solid rgba(232,193,95,.18);border-radius:11px;padding:8px;text-align:center}
+.lv>div b{font-size:15.5px;font-variant-numeric:tabular-nums}
+.lv>div.lv-en b{color:#fff}.lv>div.lv-sl b{color:var(--put)}.lv>div.lv-tg b{color:var(--call)}
+#meter{height:10px;border-radius:99px;background:linear-gradient(90deg,var(--put) 0%,var(--wait) 50%,var(--call) 100%);position:relative;margin:10px 0 8px;box-shadow:inset 0 1px 3px #000a}
+#dot{position:absolute;top:-4px;width:6px;height:18px;border-radius:3px;background:#fff;box-shadow:0 0 12px #fff;left:50%;transform:translateX(-50%);transition:left .45s cubic-bezier(.22,1,.36,1)}
+.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.pill{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);font-variant-numeric:tabular-nums}
+.pill.up{border-color:rgba(34,211,138,.45);background:rgba(34,211,138,.12);color:#7cf7c3}
+.pill.dn{border-color:rgba(255,92,110,.45);background:rgba(255,92,110,.12);color:#ff9ba6}
+.pill.nu{border-color:rgba(245,184,50,.32);background:rgba(245,184,50,.08);color:#f7d586}
+.sig-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:9px;margin-top:5px;background:rgba(7,10,20,.55);border-left:3px solid currentColor;font-size:12px}
+.pat-row{padding:5px 8px;border-left:3px solid var(--gold);margin-top:5px;background:rgba(7,10,20,.45);border-radius:0 8px 8px 0;font-size:12.2px}
+
+/* ---- Realistic Murugan Pet Stage ---- */
+.pet-stage{
+  position:relative;border-radius:20px;padding:12px 10px 10px;margin-bottom:12px;
+  background:radial-gradient(240px 180px at 50% 56%,rgba(244,185,56,.22),rgba(13,18,36,.96) 76%);
+  border:1px solid rgba(232,193,95,.46);box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 0 28px rgba(244,185,56,.08);
+  text-align:center;
+}
+#say{
+  border:1px solid var(--gold);border-radius:14px;padding:9px 11px;margin-bottom:10px;min-height:46px;
+  background:rgba(10,14,28,.9);color:var(--txt);font-size:12.8px;line-height:1.48;text-align:left;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+#buddy{width:154px;height:154px;position:relative;display:flex;justify-content:center;align-items:center;margin:0 auto}
+
+/* ---- Chat chips & mic ---- */
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.chips button{padding:3px 8px;font-size:11px;border-radius:99px;background:rgba(232,193,95,.09);border:1px solid rgba(232,193,95,.28);color:#f0d797}
+.chips button:hover{background:rgba(232,193,95,.2)}
+#mic.on{animation:micGlow 1.1s infinite alternate}
+@keyframes micGlow{to{box-shadow:0 0 18px rgba(245,184,50,.55)}}
+
+/* ---- Demo / Switch / Lock ---- */
+#demo{background:linear-gradient(90deg,#9c1c28,#c93424);border:1px solid #ff9b8f88;border-radius:10px;padding:6px 12px;margin-bottom:10px;text-align:center;font-weight:700;font-size:12px;display:none}
+.sw{display:flex;justify-content:space-between;align-items:center;margin-top:8px;cursor:pointer;font-size:12.5px}
+.sw input{appearance:none;width:42px;height:22px;border-radius:20px;background:#2f364b;position:relative;margin:0;padding:0;border:0;cursor:pointer;flex:none}
+.sw input::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s}
+.sw input:checked{background:var(--call)}.sw input:checked::after{left:23px}
+#lockscreen,#codebox{position:fixed;inset:0;background:radial-gradient(600px 400px at 50% 40%,#192241,#060810);z-index:60;display:flex;align-items:center;justify-content:center;text-align:center}
+#codebox{z-index:61}#lockscreen[hidden],#codebox[hidden],[hidden]{display:none!important}
+#lockscreen .card,#codebox .card{width:340px;padding:20px}#lockscreen input,#lockscreen button,#rmstock{width:100%;margin-top:8px}
+
+@media(max-width:1120px){body{grid-template-columns:206px minmax(0,1fr) 288px}.grid2{grid-template-columns:1fr}}
+@media(max-width:860px){body{grid-template-columns:1fr;height:auto;overflow:auto}aside{border-right:0;border-bottom:1px solid var(--gold-line)}.side{border-left:0;border-top:1px solid var(--gold-line)}.row{grid-template-columns:1fr}}
+</style></head><body>
+<div id="lockscreen" hidden><div class="card">
+  <div style="width:96px;height:96px;margin:0 auto 8px" id="locklogo"></div>
+  <b id="t-locktitle">🔒 வேல் நண்பன்</b>
+  <div id="enter"><input type="password" id="pw" placeholder="Password" autocomplete="off"><button type="button" id="forgot">Password மறந்துட்டேன்</button></div>
+  <form id="reset" hidden><input id="rcode" placeholder="Recovery code" required><input type="password" id="rpw" placeholder="New password (4+)" required><button id="t-resetbtn">Reset</button><button type="button" id="back">← Back</button></form>
+  <div class="mut" id="locknote"></div>
+</div></div>
+<div id="codebox" hidden><div class="card"><b id="t-codetitle">Recovery code</b><div class="big" id="code"></div><p class="mut" id="t-codenote">Password மறந்தால் இது தான் வழி. இப்போதே எழுதி வை — மறுபடி காட்டாது.</p><button type="button" id="codeok">எழுதிட்டேன்</button></div></div>
+
+<aside>
+  <div class="brand">
+    <div class="logo" id="logo"></div>
+    <h1 id="t-appname">வேல் நண்பன்</h1>
+    <div class="sub" id="t-appsub">முருகன் துணை · Ultimate</div>
+    <div id="user"></div>
+    <div class="status-pill" id="modepill"><span class="dot"></span><span id="modetxt">LIVE</span></div>
+  </div>
+  <nav id="tabs"></nav>
+  <form id="addstock">
+    <div class="addrow">
+      <input id="sym" maxlength="20" placeholder="RELIANCE" required>
+      <select id="exch" aria-label="Exchange"><option value="NSE">NSE</option><option value="BSE">BSE</option></select>
+    </div>
+    <button id="t-addbtn">+ Add Stock</button>
+  </form>
+  <button id="rmstock" hidden>✕ இந்த stock-ஐ நீக்கு</button>
+  <div class="mut" id="stnote"></div>
+  <div id="dock"></div>
+  <div class="blessing" id="t-blessing">பொறுமையா ட்ரேட் பண்ணு · வெற்றி வேல்!</div>
+</aside>
+
+<main>
+  <div id="demo">DEMO MODE · மாதிரி data · உண்மையான market அல்ல</div>
+  <div class="row">
+    <div class="card"><div class="mut" id="iname">NIFTY 50</div><div class="big" id="price">—</div><div id="chg" style="font-weight:700;font-size:13px"></div></div>
+    <div class="card"><div class="mut" id="t-sigcard">இன்றைய signal (paper)</div><div class="big" id="trades">0</div><div class="mut" id="wl"></div></div>
+    <div class="card"><div class="mut" id="t-statecard">நிலை</div><div class="big wait" id="title" style="font-size:17px">ஏற்றுகிறது...</div><div class="mut" id="upd"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="chart-head">
+      <b id="t-charttitle" style="margin:0;color:var(--gold);font-family:Georgia,'Nirmala UI',serif">5 நிமிட Live Chart</b>
+      <div class="legend">
+        <span><i style="background:#f5b832"></i>50 MA</span>
+        <span><i style="background:#4aa8ff"></i>Supertrend</span>
+        <span><i style="background:#d58bff"></i>SAR</span>
+        <span><i style="background:#22d38a"></i>Support</span>
+        <span><i style="background:#ff5c6e"></i>Resist</span>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="chart"></canvas><div id="ctip"></div></div>
+  </div>
+
+  <div class="card">
+    <b id="t-guidetitle">வழிகாட்டுதல்</b>
+    <div id="text" style="font-size:13.5px"></div>
+    <div class="lv" id="levels"></div>
+    <div class="mut" id="note" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <b><span id="t-advtitle">Advanced அலசல்</span><span id="ascore" class="pill nu">—</span></b>
+    <div id="meter"><div id="dot"></div></div>
+    <div class="big" id="abias" style="font-size:20px">—</div>
+    <div class="pills" id="achecks"></div>
+    <div class="pills" id="alevels"></div>
+    <div id="adetail" class="mut" style="margin-top:7px"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><b id="t-chancetitle">இன்றைய chance-கள்</b><div id="signals"></div></div>
+    <div class="card"><b id="t-pattitle">Pattern அலசல்</b><div id="patterns"></div></div>
+  </div>
+</main>
+
+<div class="side">
+  <div class="pet-stage">
+    <div id="say" aria-live="polite"></div>
+    <div id="buddy" title="Click: ஆசி / Bless"></div>
+    <div id="petAct"></div>
+  </div>
+
+  <form class="card" id="talk">
+    <b><span id="t-talktitle">என்கிட்ட பேசு</span><span class="mut" id="aiver" style="font-family:inherit;font-weight:400"></span></b>
+    <div style="display:flex;gap:6px">
+      <input id="tx" maxlength="200" required placeholder="market eppadi macha? / news?" style="flex:1;min-width:0">
+      <button type="submit" title="Send">➤</button>
+    </div>
+    <div class="chips" id="qchips">
+      <button type="button" data-q="market eppadi irukku macha?">Market?</button>
+      <button type="button" data-q="news enna macha?">News?</button>
+      <button type="button" data-q="stop loss enna?">SL?</button>
+      <button type="button" data-q="analysis sollu">Analysis</button>
+      <button type="button" data-q="vetri vel muruga">முருகா!</button>
+    </div>
+    <button type="button" id="mic" style="margin-top:8px;width:100%;font-weight:700">🎤 பேசு (Tamil / English)</button>
+    <div class="mut" id="heard" style="margin-top:5px"></div>
+  </form>
+
+  <div class="card">
+    <b id="t-ctrltitle">கட்டுப்பாடு</b>
+    <div class="lv" style="gap:6px"><button id="m-run">▶ Start</button><button id="m-pause">⏸ Pause</button><button id="m-stop">⏹ Stop</button></div>
+    <div class="mut" id="t-ctrlnote" style="margin-top:6px">Signal &amp; Analysis மட்டும். Order எதுவும் போடாது.</div>
+  </div>
+
+  <div class="mut" id="err" style="color:var(--put)"></div>
+</div>
+
+<script>const TOKEN="__TOKEN__";</script><script src="/assets/buddy.js"></script>
+<script>
+const I18N = {
+  ta: {
+    appname: "வேல் நண்பன்", appsub: "முருகன் துணை · Ultimate", blessing: "பொறுமையா ட்ரேட் பண்ணு · வெற்றி வேல்!",
+    addbtn: "+ Add Stock", rmbtn: "✕ இந்த stock-ஐ நீக்கு", sigcard: "இன்றைய signal (paper)", statecard: "நிலை",
+    charttitle: "5 நிமிட Live Chart", guidetitle: "வழிகாட்டுதல்", advtitle: "Advanced அலசல்",
+    chancetitle: "இன்றைய chance-கள்", pattitle: "Pattern அலசல்", talktitle: "என்கிட்ட பேசு",
+    ctrltitle: "கட்டுப்பாடு", ctrlnote: "Signal & Analysis மட்டும். Order எதுவும் போடாது.",
+    txph: "market eppadi macha? / news?", micIdle: "🎤 பேசு (Tamil / English)", micOn: "⏹ பேச்சை நிறுத்து (Listening...)",
+    demo: "DEMO MODE · மாதிரி data · உண்மையான market அல்ல", loading: "ஏற்றுகிறது...", updated: "புதுப்பித்தது ",
+    nodata: "Data காத்திருக்கிறது...", nopat: "இப்போ pattern எதுவும் இல்லை", nosig: "இன்னும் இல்லை",
+    biaswait: "Market data வந்ததும் காட்டும்", forgot: "Password மறந்துட்டேன்",
+    codenote: "Password மறந்தால் இது தான் வழி. இப்போதே எழுதி வை — மறுபடி காட்டாது.", codeok: "எழுதிட்டேன்",
+    lv: ["நுழைவு", "ஸ்டாப் லாஸ்", "இலக்கு"], lvClosed: ["Pivot", "Support", "Resist"],
+    wl: (w, l) => `லாபம் ${w} · நஷ்டம் ${l}`,
+    listenMsg: "🎙 கேக்குறேன்... natural ஆ பேசு!", errMic: "Mic / internet check பண்ணு.", you: "நீ: ",
+  },
+  en: {
+    appname: "Vel Nanban", appsub: "Murugan Grace · Ultimate", blessing: "Trade patiently · Vetri Vel!",
+    addbtn: "+ Add Stock", rmbtn: "✕ Remove this stock", sigcard: "Today's Signals (paper)", statecard: "Status",
+    charttitle: "5-Min Live Chart", guidetitle: "Guidance", advtitle: "Advanced Analysis",
+    chancetitle: "Today's Setups", pattitle: "Pattern Analysis", talktitle: "Talk to Me",
+    ctrltitle: "Controls", ctrlnote: "Signals & Analysis only. Never places orders.",
+    txph: "how is market? / latest news?", micIdle: "🎤 Speak (English / Tamil)", micOn: "⏹ Stop Listening...",
+    demo: "DEMO MODE · Sample data · Not live market", loading: "Loading...", updated: "Updated ",
+    nodata: "Waiting for market data...", nopat: "No active pattern right now", nosig: "None yet",
+    biaswait: "Waiting for live candles", forgot: "Forgot Password",
+    codenote: "This is the only way to recover your password. Save it now — shown once only.", codeok: "Saved it",
+    lv: ["Entry", "Stop Loss", "Target"], lvClosed: ["Pivot", "Support", "Resist"],
+    wl: (w, l) => `Wins ${w} · Losses ${l}`,
+    listenMsg: "🎙 Listening... speak naturally!", errMic: "Check mic / internet.", you: "You: ",
+  }
+};
+
+let uiLang = "ta";
+window.curLang = "ta";
+function applyLang(lang) {
+  uiLang = lang === "en" ? "en" : "ta";
+  window.curLang = uiLang;
+  const L = I18N[uiLang];
+  document.documentElement.lang = uiLang;
+  for (const [id, val] of Object.entries({
+    "t-appname": L.appname, "t-appsub": L.appsub, "t-blessing": L.blessing,
+    "t-addbtn": L.addbtn, "rmstock": L.rmbtn, "t-sigcard": L.sigcard, "t-statecard": L.statecard,
+    "t-charttitle": L.charttitle, "t-guidetitle": L.guidetitle, "t-advtitle": L.advtitle,
+    "t-chancetitle": L.chancetitle, "t-pattitle": L.pattitle, "t-talktitle": L.talktitle,
+    "t-ctrltitle": L.ctrltitle, "t-ctrlnote": L.ctrlnote, "demo": L.demo,
+    "forgot": L.forgot, "t-codenote": L.codenote, "codeok": L.codeok,
+    "t-locktitle": "🔒 " + L.appname,
+  })) {
+    const el = $(id);
+    if (el) el.textContent = val;
+  }
+  $("tx").placeholder = L.txph;
+  $("mic").textContent = voice ? L.micOn : L.micIdle;
+}
+
+let tab = "NIFTY 50", last = null, tabKey = "", wasLocked = false, lastVer = -1, lastChartKey = "";
+let hoverIdx = -1, chartMeta = null, curCandles = [], curSignals = [], curLevels = null, curAdv = null;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const call = async (url, body) => (await post(url, body)).json();
+const fmt = v => v == null ? "—" : v.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+$("logo").innerHTML = face("love");
+$("locklogo").innerHTML = face("calm");
+
+function tabs(s) {
+  const names = ["NIFTY 50", "SENSEX", ...s.stocks];
+  if (!names.includes(tab)) tab = names[0];
+  const priceMap = new Map((s.indexes || []).map(i => [i.name, i]));
+  const key = names.join() + "|" + tab + "|" + names.map(n => { const x = priceMap.get(n); return x ? `${x.price}:${x.change}` : ""; }).join(",");
+  if (key === tabKey) return;
+  tabKey = key;
+  $("tabs").replaceChildren(...names.map(n => {
+    const b = document.createElement("button"), ix = priceMap.get(n);
+    const label = document.createElement("span"); label.textContent = n;
+    const sm = document.createElement("small");
+    if (ix && ix.change != null) {
+      sm.textContent = `${ix.change >= 0 ? "+" : ""}${ix.change.toFixed(2)}%`;
+      sm.className = n === tab ? "" : (ix.change >= 0 ? "call" : "put");
+    }
+    b.append(label, sm);
+    b.className = n === tab ? "on" : "";
+    b.onclick = () => { tab = n; hoverIdx = -1; lastChartKey = ""; draw(last, true); };
+    return b;
+  }));
+  $("rmstock").hidden = !s.stocks.includes(tab);
+}
+function showCode(c) { $("code").textContent = c; $("codebox").hidden = false; }
+
+function drawHLine(g, y, W, color, label, dashed = true) {
+  if (y < 8 || y > g.canvas.clientHeight - 24) return;
+  g.save();
+  g.strokeStyle = color; g.lineWidth = 1;
+  if (dashed) g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(0, y); g.lineTo(W - 68, y); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = color;
+  g.fillRect(W - 68, y - 8, 66, 16);
+  g.fillStyle = "#080b12"; g.font = "bold 10px system-ui";
+  g.fillText(label, W - 64, y + 3.5);
+  g.restore();
+}
+
+function chart(c, sig, levels, adv, force = false) {
+  const cv = $("chart"), W = cv.clientWidth, H = cv.clientHeight;
+  if (W < 40 || H < 40) return;
+  const sigKey = `${uiLang}|${tab}|${W}x${H}|${c.length}|${c[c.length - 1]?.[4]}|${sig.length}|${levels?.join(",")}|${adv?.support}|${adv?.resist}|${hoverIdx}`;
+  if (!force && sigKey === lastChartKey) return;
+  lastChartKey = sigKey;
+  curCandles = c; curSignals = sig; curLevels = levels; curAdv = adv;
+
+  const r = window.devicePixelRatio || 1, g = cv.getContext("2d");
+  if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
+  g.setTransform(r, 0, 0, r, 0, 0);
+  g.clearRect(0, 0, W, H);
+  if (!c.length) {
+    chartMeta = null; g.fillStyle = "#9fa4b5"; g.font = "13px system-ui"; g.textAlign = "center";
+    g.fillText(I18N[uiLang].nodata, W / 2, H / 2); g.textAlign = "left"; return;
+  }
+
+  let hi = Math.max(...c.map(x => x[2])), lo = Math.min(...c.map(x => x[3]));
+  if (levels) { for (const lv of levels) if (lv != null) { if (lv > hi && lv < hi * 1.02) hi = lv; if (lv < lo && lv > lo * 0.98) lo = lv; } }
+  const pad = (hi - lo || 1) * 0.06;
+  hi += pad; lo -= pad;
+  const span = hi - lo || 1, plotW = W - 72, step = plotW / c.length;
+  const Y = v => 10 + (hi - v) / span * (H - 34);
+  chartMeta = { step, plotW, H, Y };
+
+  g.font = "10.5px system-ui";
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + span * i / 4, y = Y(v);
+    g.fillStyle = "rgba(232,193,95,.08)"; g.fillRect(0, y, plotW, 1);
+    g.fillStyle = "#8f96aa"; g.fillText(v.toFixed(0), plotW + 6, y + 3.5);
+  }
+  if (adv?.support && adv.support >= lo && adv.support <= hi) drawHLine(g, Y(adv.support), W, "rgba(34,211,138,.55)", "S " + adv.support.toFixed(0));
+  if (adv?.resist && adv.resist >= lo && adv.resist <= hi) drawHLine(g, Y(adv.resist), W, "rgba(255,92,110,.55)", "R " + adv.resist.toFixed(0));
+
+  if (levels) {
+    if (levels[1] >= lo && levels[1] <= hi) drawHLine(g, Y(levels[1]), W, "rgba(255,92,110,.82)", "SL " + levels[1].toFixed(0));
+    if (levels[2] >= lo && levels[2] <= hi) drawHLine(g, Y(levels[2]), W, "rgba(34,211,138,.82)", "TP " + levels[2].toFixed(0));
+    if (levels[0] >= lo && levels[0] <= hi) drawHLine(g, Y(levels[0]), W, "rgba(232,193,95,.85)", "EN " + levels[0].toFixed(0));
+  }
+
+  const sigMap = new Map(sig.map(q => [q.time, q]));
+  const bw = Math.max(2, Math.min(11, step * 0.64));
+  for (let i = 0; i < c.length; i++) {
+    const k = c[i], x = i * step + step / 2, bull = k[4] >= k[1];
+    g.fillStyle = bull ? "#22d38a" : "#ff5c6e";
+    g.fillRect(x - 0.6, Y(k[2]), 1.2, Math.max(1, Y(k[3]) - Y(k[2])));
+    g.fillRect(x - bw / 2, Y(Math.max(k[1], k[4])), bw, Math.max(1.5, Math.abs(Y(k[1]) - Y(k[4]))));
+    if (i % Math.max(8, Math.floor(c.length / 6)) === 0) { g.fillStyle = "#8a91a4"; g.fillText(k[0], Math.max(2, x - 13), H - 7); }
+    if (k[7] != null && k[7] <= hi && k[7] >= lo) { g.fillStyle = "#d58bff"; g.beginPath(); g.arc(x, Y(k[7]), 1.9, 0, 7); g.fill(); }
+    const s = sigMap.get(k[0]);
+    if (s) {
+      g.fillStyle = s.side > 0 ? "#22d38a" : "#ff5c6e";
+      g.font = "bold 13px system-ui";
+      g.fillText(s.side > 0 ? "▲" : "▼", x - 5.5, s.side > 0 ? Math.min(H - 18, Y(k[3]) + 15) : Math.max(13, Y(k[2]) - 5));
+      g.font = "10.5px system-ui";
+    }
+  }
+  for (const [col, color] of [[5, "#f5b832"], [6, "#4aa8ff"]]) {
+    g.beginPath(); g.strokeStyle = color; g.lineWidth = 1.7; let on = false;
+    for (let i = 0; i < c.length; i++) {
+      const val = c[i][col];
+      if (val == null || val > hi || val < lo) { on = false; continue; }
+      const x = i * step + step / 2;
+      on ? g.lineTo(x, Y(val)) : g.moveTo(x, Y(val)); on = true;
+    }
+    g.stroke();
+  }
+  const lastC = c[c.length - 1][4];
+  drawHLine(g, Y(lastC), W, lastC >= c[c.length - 1][1] ? "#22d38a" : "#ff5c6e", lastC.toFixed(0), false);
+
+  if (hoverIdx >= 0 && hoverIdx < c.length) {
+    const k = c[hoverIdx], hx = hoverIdx * step + step / 2;
+    g.save(); g.strokeStyle = "rgba(232,193,95,.5)"; g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(hx, 8); g.lineTo(hx, H - 22); g.stroke();
+    g.beginPath(); g.moveTo(0, Y(k[4])); g.lineTo(plotW, Y(k[4])); g.stroke(); g.restore();
+    const tip = $("ctip");
+    tip.style.display = "block";
+    tip.innerHTML = `<b style="color:#e8c15f">${esc(k[0])}</b> · O <b>${fmt(k[1])}</b> · H <b>${fmt(k[2])}</b> · L <b>${fmt(k[3])}</b> · C <b class="${k[4] >= k[1] ? "call" : "put"}">${fmt(k[4])}</b>` +
+      (k[5] != null ? ` · MA50 ${k[5].toFixed(0)}` : "") + (k[6] != null ? ` · ST ${k[6].toFixed(0)}` : "");
+  } else { $("ctip").style.display = "none"; }
+}
+
+const cvEl = $("chart");
+cvEl.addEventListener("mousemove", e => {
+  if (!chartMeta || !curCandles.length) return;
+  const rect = cvEl.getBoundingClientRect(), mx = e.clientX - rect.left;
+  const idx = Math.floor(mx / chartMeta.step);
+  const next = (idx >= 0 && idx < curCandles.length && mx < chartMeta.plotW) ? idx : -1;
+  if (next !== hoverIdx) { hoverIdx = next; chart(curCandles, curSignals, curLevels, curAdv, true); }
+});
+cvEl.addEventListener("mouseleave", () => { if (hoverIdx !== -1) { hoverIdx = -1; chart(curCandles, curSignals, curLevels, curAdv, true); } });
+window.addEventListener("resize", () => { lastChartKey = ""; if (curCandles.length) chart(curCandles, curSignals, curLevels, curAdv, true); });
+
+// WebView2 canvas-ஐ காலி செய்தாலும் (data மாறாவிட்டாலும்) chart திரும்ப வரையப்படும்
+setInterval(() => { if (curCandles.length && !document.hidden) chart(curCandles, curSignals, curLevels, curAdv, true); }, 2000);
+
+function draw(s, force = false) {
+  if (!s) return;
+  last = s;
+  if (s.lang && s.lang !== uiLang) { applyLang(s.lang); force = true; }
+  const L = I18N[uiLang];
+  buddy(s, "main");
+  $("aiver").textContent = s.ai || "";
+  $("lockscreen").hidden = !s.locked;
+  if (s.locked && !wasLocked) { $("pw").value = ""; $("locknote").textContent = ""; setTimeout(() => $("pw").focus(), 50); }
+  wasLocked = s.locked;
+  if (s.locked) return;
+  if (!force && s.ver != null && s.ver === lastVer) return;
+  lastVer = s.ver ?? -1;
+
+  tabs(s);
+  $("user").textContent = s.user;
+  $("demo").style.display = s.demo ? "block" : "none";
+  $("upd").textContent = L.updated + s.updated;
+  $("err").textContent = s.error;
+  for (const m of ["run", "pause", "stop"]) $("m-" + m).classList.toggle("on", s.mode === m);
+  const mp = $("modepill");
+  mp.className = "status-pill" + (s.mode === "pause" ? " pause" : s.mode === "stop" ? " stop" : "");
+  $("modetxt").textContent = s.demo ? "DEMO" : s.mode === "run" ? "LIVE" : s.mode === "pause" ? "PAUSED" : "STOPPED";
+
+  const x = s.indexes.find(i => i.name === tab);
+  $("iname").textContent = tab;
+  if (!x) {
+    $("price").textContent = "—"; $("title").textContent = L.loading;
+    $("chg").textContent = $("text").textContent = $("note").textContent = "";
+    $("levels").innerHTML = $("signals").innerHTML = $("patterns").innerHTML = $("achecks").innerHTML = $("alevels").innerHTML = "";
+    $("abias").textContent = "—"; $("adetail").textContent = ""; $("ascore").textContent = "—"; $("dot").style.left = "50%";
+    chart([], [], null, null, true); return;
+  }
+  $("price").textContent = fmt(x.price);
+  $("chg").textContent = x.change == null ? "" : (x.change >= 0 ? "▲ +" : "▼ ") + x.change.toFixed(2) + "%";
+  $("chg").className = x.change >= 0 ? "call" : "put";
+  $("trades").textContent = x.trades;
+  $("wl").textContent = L.wl(x.wins, x.losses);
+  $("title").textContent = x.title; $("title").className = "big " + x.kind;
+  $("text").textContent = x.text; $("note").textContent = x.note;
+  const isClosed = (x.title || "").includes("மூடியுள்ளது") || (x.title || "").includes("Market Closed");
+  const lvNames = isClosed ? L.lvClosed : L.lv;
+  const lvCls = isClosed ? ["lv-en", "lv-tg", "lv-sl"] : ["lv-en", "lv-sl", "lv-tg"];
+  $("levels").innerHTML = x.levels
+    ? lvNames.map((lbl, i) => `<div class="${lvCls[i]}"><div class="mut">${lbl}</div><b>${fmt(x.levels[i])}</b></div>`).join("")
+    : "";
+  $("patterns").innerHTML = x.lines.length
+    ? x.lines.map(([k, t]) => `<div class="pat-row ${esc(k)}">• ${t}</div>`).join("")
+    : `<div class="mut">${L.nopat}</div>`;
+
+  const a = (x.title === "Data பழையது" || x.title === "Stale Data") ? null : x.adv;
+  $("dot").style.left = Math.max(4, Math.min(96, a ? 50 + a.score * 6.5 : 50)) + "%";
+  $("abias").textContent = a ? a.bias : L.biaswait;
+  $("abias").className = "big " + (a ? (a.score >= 5 ? "call" : a.score <= -5 ? "put" : "wait") : "");
+  $("ascore").textContent = a ? `${a.score >= 0 ? "+" : ""}${a.score}/7` + (a.strength ? ` · ${a.strength}` : "") : "—";
+  $("ascore").className = "pill " + (a ? (a.score >= 5 ? "up" : a.score <= -5 ? "dn" : "nu") : "nu");
+  $("achecks").innerHTML = a ? a.checks.map(([n, v]) => `<span class="pill ${v > 0 ? "up" : v < 0 ? "dn" : "nu"}">${esc(n)} ${v > 0 ? "▲" : v < 0 ? "▼" : "•"}</span>`).join("") : "";
+  $("alevels").innerHTML = a ? [
+    `RSI <b>${a.rsi}</b>`,
+    a.pivot != null ? `Pivot <b>${a.pivot}</b>` : null,
+    `Support <b>${a.support ?? "—"}</b>`,
+    `Resist <b>${a.resist ?? "—"}</b>`,
+    a.range_pct != null ? `Range <b>${a.range_pct}%</b>` : null,
+  ].filter(Boolean).map(t => `<span class="pill">${t}</span>`).join("") : "";
+  $("adetail").textContent = a ? a.plan : "";
+
+  chart(x.candles, x.signals, isClosed ? null : x.levels, a);
+  $("signals").innerHTML = x.signals.length
+    ? x.signals.slice().reverse().map(q => `<div class="sig-row ${q.side > 0 ? "call" : "put"}"><span><b>${esc(q.time)}</b> · ${q.side > 0 ? "CALL ▲" : "PUT ▼"} ${fmt(q.entry)}</span><span class="mut">${esc(q.why)} · ${q.score}/6</span></div>`).join("")
+    : `<div class="mut">${L.nosig}</div>`;
+  $("signals").insertAdjacentHTML("afterbegin", `<div class="mut">${esc(x.chance || "Data எடுக்கிறேன்...")}</div>`);
+}
+
+// AppLock unlock (debounced race-safe + Enter key)
+let unlockBusy = false;
+async function tryUnlock() {
+  const v = $("pw").value;
+  if (v.length < 4 || unlockBusy) return;
+  unlockBusy = true;
+  try {
+    if ((await call("/api/unlock", { password: v })).ok) {
+      $("lockscreen").hidden = true; $("pw").value = ""; lastVer = -1;
+    }
+  } finally { unlockBusy = false; }
+}
+$("pw").oninput = tryUnlock;
+$("pw").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); tryUnlock(); } };
+$("forgot").onclick = () => { $("enter").hidden = true; $("reset").hidden = false; $("locknote").textContent = ""; };
+$("back").onclick = () => { $("enter").hidden = false; $("reset").hidden = true; };
+let fresh = null;
+$("reset").onsubmit = async e => {
+  e.preventDefault();
+  const password = $("rpw").value, r = await call("/api/password/reset", { code: $("rcode").value, password });
+  $("locknote").textContent = r.note;
+  if (r.code) { fresh = password; showCode(r.code); $("reset").reset(); $("back").click(); }
+};
+$("codeok").onclick = async () => { $("codebox").hidden = true; $("code").textContent = ""; if (fresh) await call("/api/unlock", { password: fresh }); fresh = null; };
+$("addstock").onsubmit = async e => {
+  e.preventDefault(); $("stnote").textContent = "...";
+  const symbol = $("sym").value.trim().toUpperCase(), r = await call("/api/stock/add", { symbol, exchange: $("exch").value });
+  $("stnote").textContent = r.note; if (!r.note) { tab = symbol; $("sym").value = ""; lastVer = -1; }
+};
+$("rmstock").onclick = async () => { $("stnote").textContent = (await call("/api/stock/remove", { symbol: tab })).note; lastVer = -1; };
+for (const m of ["run", "pause", "stop"]) $("m-" + m).onclick = () => post("/api/mode", { mode: m });
+
+$("qchips").addEventListener("click", e => {
+  const b = e.target.closest("button[data-q]");
+  if (!b) return;
+  post("/api/chat", { text: b.dataset.q });
+});
+
+let voice = false, busy = false;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const speaking = () => (player && !player.paused && !player.ended) || window.speechSynthesis?.speaking;
+$("mic").onclick = async () => {
+  const L = I18N[uiLang];
+  voice = !voice; $("mic").classList.toggle("on", voice);
+  $("mic").textContent = voice ? L.micOn : L.micIdle;
+  if (!voice) { post("/api/hush", {}); $("heard").textContent = ""; return; }
+  if (player) { player.pause(); player = null; }
+  window.speechSynthesis?.cancel();
+  if (busy) return;
+  busy = true;
+  while (voice) {
+    while (voice && speaking()) await wait(250);
+    if (!voice) break;
+    $("heard").textContent = L.listenMsg;
+    try {
+      const r = await post("/api/listen", {});
+      if (!r.ok) throw 0;
+      const { text } = await r.json();
+      if (text) $("heard").textContent = L.you + text;
+      await wait(1200);
+    } catch { voice = false; $("mic").classList.remove("on"); $("mic").textContent = L.micIdle; $("heard").textContent = L.errMic; }
+  }
+  busy = false;
+};
+
+let asked = -1;
+setInterval(async () => {
+  const m = last?.msg;
+  if (!m?.ask || m.id === asked || voice || busy || speaking()) return;
+  asked = m.id; busy = true; $("heard").textContent = I18N[uiLang].listenMsg;
+  try { const { text } = await (await post("/api/listen", {})).json(); $("heard").textContent = text ? I18N[uiLang].you + text : ""; }
+  catch { $("heard").textContent = I18N[uiLang].errMic; }
+  busy = false;
+}, 2400);
+
+$("talk").onsubmit = e => { e.preventDefault(); const v = $("tx").value.trim(); if (!v) return; post("/api/chat", { text: v }); $("tx").value = ""; };
+applyLang("ta");
+poll(draw);
+</script><script src="/assets/mode.js"></script><script src="/assets/pro.js"></script><script src="/assets/trade.js"></script><script src="/assets/lab.js"></script><script src="/assets/bt.js"></script></body></html>

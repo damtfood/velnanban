@@ -1,0 +1,13 @@
+numpy
+pandas
+yfinance
+pywebview>=6.0
+pystray
+pillow
+edge-tts
+tzdata
+sounddevice
+SpeechRecognition
+kiteconnect
+websocket-client
+winsdk; sys_platform == "win32" and python_version < "3.13"
