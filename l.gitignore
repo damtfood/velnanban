@@ -1,0 +1,15 @@
+__pycache__/
+build/
+dist/
+installer/
+*.spec
+
+gemini.txt
+.installed
+
+# MSIX packaging (local test build artifacts — CI generates these fresh each time)
+msix_root/
+assets/
+*.msix
+*.cer
+*.pfx
