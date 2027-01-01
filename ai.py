@@ -1,4 +1,5 @@
 """Google Gemini: பேச்சு/கேள்விக்கு மட்டும். Alert, entry, SL, target எல்லாம் engine.py தான்."""
+import base64
 import json, re, threading, urllib.error, urllib.request
 from pathlib import Path
 import startup
@@ -101,6 +102,28 @@ def reply(text, name, indexes, api_key, info=None):
         history.extend([turn, {"role": "model", "parts": [{"text": out}]}])
         del history[:-12]
     return out
+
+
+def transcribe(wav, lang="ta-IN"):
+    """Google speech தவறினால் Gemini-யால் குரலை எழுத்தாக்கு."""
+    api_key = key()
+    if not api_key:
+        raise RuntimeError("Gemini key இல்லை")
+    prompt = (f"Write exactly what is said in this audio ({'English' if lang == 'en-IN' else 'Tamil, may mix English'}). "
+              "Output only the spoken words. If there is no clear speech, output nothing.")
+    body = {"contents": [{"parts": [{"text": prompt},
+                                    {"inline_data": {"mime_type": "audio/wav", "data": base64.b64encode(wav).decode()}}]}],
+            "generationConfig": {"temperature": 0}}
+    for n, model in enumerate(MODELS):
+        req = urllib.request.Request(URL.format(model), json.dumps(body).encode(),
+                                     {"Content-Type": "application/json", "x-goog-api-key": api_key})
+        try:
+            with urllib.request.urlopen(req, timeout=12) as r:
+                parts = json.load(r)["candidates"][0].get("content", {}).get("parts", [])
+            return " ".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+        except urllib.error.HTTPError as e:
+            if e.code not in (404, 429, 500, 503) or n == len(MODELS) - 1:
+                raise
 
 
 def translate(text):

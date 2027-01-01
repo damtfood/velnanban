@@ -1,15 +1,32 @@
 """Angel One live feed: background-ல் data எடுத்து நினைவில் வைக்கும். App எதுவும் network-க்காக காத்திருக்காது.
 Read மட்டும்; order function எதுவும் இல்லை."""
-import datetime as dt, json, threading, time
+import datetime as dt, json, threading, time, urllib.request
 import pandas as pd
 import angel as N
 import engine as E
+import options
 import ws
 
 HISTORY_SEC, RETRY_SEC, TICK_SEC, FRESH = 90, 10, 1.0, 5
 _lock = threading.Lock()
+_master, _master_lock = {}, threading.Lock()
 want, bars, price, errors, due = set(), {}, {}, {}, {}
 _keys, _folder, _started = None, None, False
+
+
+def master(exch):
+    """{tradingsymbol: token}. Login தேவையில்லை."""
+    today = dt.datetime.now(E.IST).date()
+    with _master_lock:
+        if _master.get("day") != today:
+            with urllib.request.urlopen(options.MASTER, timeout=90) as r:
+                data = json.load(r)
+            table = {}
+            for x in data:
+                if x.get("exch_seg") in ("NSE", "BSE"):
+                    table.setdefault(x["exch_seg"], {})[x["symbol"]] = str(x["token"])
+            _master.update(day=today, table=table)
+        return _master["table"].get(exch, {})
 
 
 def token(k, ticker):
@@ -24,13 +41,22 @@ def token(k, ticker):
     if ticker not in saved:
         name, _, suffix = ticker.rpartition(".")
         exch = "BSE" if suffix == "BO" else "NSE"
-        N.login(k)
-        rows = N.post(k, "secure/angelbroking/order/v1/searchScrip", {"exchange": exch, "searchscrip": name}) or []
-        found = {r["tradingsymbol"]: str(r["symboltoken"]) for r in rows}
         names = [name] if exch == "BSE" else [f"{name}-EQ", f"{name}-BE", f"{name}-SM"]
+        found, error = {}, None
+        try:
+            N.login(k)
+            rows = N.post(k, "secure/angelbroking/order/v1/searchScrip", {"exchange": exch, "searchscrip": name}) or []
+            found = {r["tradingsymbol"]: str(r["symboltoken"]) for r in rows}
+        except Exception as ex:
+            error = ex
+        if not any(n in found for n in names):       # search API தவறினால் Angel-ன் public symbol பட்டியல்
+            try:
+                found = master(exch)
+            except Exception as ex:
+                raise RuntimeError(str(error or ex)) from None
         hit = next((found[n] for n in names if n in found), None)
         if not hit:
-            raise RuntimeError(f"Angel-ல் {name} ({exch}) symbol இல்லை")
+            raise LookupError(f"Angel-ல் {name} ({exch}) symbol இல்லை")
         saved[ticker] = [exch, hit]
         if path:
             path.write_text(json.dumps(saved), encoding="utf-8")

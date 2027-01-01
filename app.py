@@ -453,6 +453,23 @@ class Core:
             time.sleep(1)
         self.feed.pop(ticker, None)
 
+    def backup_speech(self, audio, lang_code, first):
+        """Google fail ஆனால் Gemini; அதுவும் fail ஆனால் காரணத்தை 10 நிமிடத்துக்கு ஒருமுறை சொல்."""
+        if time.time() < getattr(self, "backup_wait", 0):
+            return ""
+        try:
+            return ai.transcribe(audio.get_wav_data(), lang_code)
+        except Exception as ex:
+            self.backup_wait = time.time() + 60
+            if time.time() - getattr(self, "mic_warned", 0) > 600:
+                self.mic_warned = time.time()
+                code = getattr(ex, "code", None)
+                why = ("Gemini free limit தீர்ந்தது" if code == 429 else "Gemini key சரியில்லை" if code in (400, 401, 403)
+                       else "Gemini key போடவில்லை" if "key" in str(ex) else "Google, Gemini இரண்டும் பதில் தரவில்லை")
+                self.say("sad", f"குரலை எழுத்தாக்க முடியல. {why}. Type பண்ணு.", True)
+                self.flush()
+            return ""
+
     def listen(self):
         """பேசி முடிக்கும் வரை அமைதியாக கேள். 1.2 வினாடி அமைதி = முடிந்தது."""
         if not self.mic.acquire(blocking=False):
@@ -504,10 +521,10 @@ class Core:
                     text = rec.recognize_google(audio, language=alt)
             except sr.UnknownValueError:
                 return ""
-            except (sr.RequestError, TimeoutError, OSError):
-                self.say("sad", "இன்டர்நெட் இல்லாம குரல் புரியலடா. Type பண்ணு.")
-                self.flush()
-                return ""
+            except (sr.RequestError, TimeoutError, OSError) as ex:
+                text = self.backup_speech(audio, lang_code, ex)
+                if not text:
+                    return ""
             if self.hush.is_set():
                 return ""
             self.chat(text)
@@ -727,8 +744,10 @@ class Core:
                     K.feed.token(k, ticker)
                 else:
                     E.fetch(ticker)
-            except Exception:
-                return "Data கிடைக்கல. Symbol / internet check பண்ணு."
+            except LookupError as ex:
+                return f"{ex}. Spelling / NSE-BSE பாரு."
+            except Exception as ex:
+                return f"{label} சேர்க்க முடியல. காரணம்: {str(ex)[:120] or type(ex).__name__}"
         self.track(label)
         self.setting("stocks", {**self.cfg["stocks"], label: ticker})
         return ""
