@@ -55,6 +55,16 @@ SAY = {"RSI": "ஆர் எஸ் ஐ", "EMA": "இ எம் ஏ", "VWAP": "�
        "Scalp": "ஸ்கால்ப்", "pattern": "பேட்டர்ன்", "pts": "பாயிண்ட்ஸ்", "Bullish": "புல்லிஷ்", "Bearish": "பியரிஷ்"}
 
 
+def english_only(text):
+    """English mode: ஒரே செய்தியில் இரண்டு மொழி வரக்கூடாது."""
+    text = B.english(text)
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    keep = [p for p in parts if not re.search("[\u0b80-\u0bff]", p)]
+    if len(keep) < len(parts):
+        keep.append("There is a new update. Please check the screen.")
+    return " ".join(keep)
+
+
 def speakable(text):
     """குரலுக்கு: HTML/emoji/punctuation நீக்கி, natural உச்சரிப்பில்."""
     text = re.sub(r"<[^>]+>", " ", text)
@@ -204,7 +214,7 @@ class Core:
         mood = next((m for m, _, u in items if u), items[0][0])
         text = B.casual(mood, " ".join(t for _, t, _ in items))
         english = self.cfg.get("lang") == "en"
-        text = ai.translate(text) if english else B.tamil(text)
+        text = english_only(ai.translate(text)) if english else B.tamil(text)
         self.quiet_since = time.time()
         if urgent and B.idle_seconds() > 180:
             mood, text = "angry", ("Hey, where are you? Come quickly! " if english else f"டேய் {self.name}! எங்கடா போன? சீக்கிரம் வா! ") + text
@@ -574,6 +584,8 @@ class Core:
             self.setting("events", found[:60])
         if d.get("tf") in extras.FRAMES:
             self.setting("tf", d["tf"])
+        if isinstance(d.get("night"), bool):
+            self.setting("night", d["night"])
         if d.get("signal_mode") in E.MODES:
             self.setting("signal_mode", d["signal_mode"])
             self.set_mode(d["signal_mode"])
@@ -893,7 +905,7 @@ class Core:
             ai_state = B.english(ai.state) if (lang == "en" and ai.state) else ai.state
             s = dict(ver=self._ver, box=self.box, volume=self.cfg.get("volume", 90), mute=self.cfg.get("mute", False),
                      lang=lang, voice_gender=self.cfg.get("voice_gender", "male"), fvg_smc=mktlab.FVG_ON,
-                     strict=E.STRICT, signal_mode=self.signal_mode, tf=self.cfg.get("tf", 5), simple=self.cfg.get("simple", True),
+                     strict=E.STRICT, signal_mode=self.signal_mode, tf=self.cfg.get("tf", 5), night=self.cfg.get("night", False), simple=self.cfg.get("simple", True),
                      selected=self.selected, user=self.name, mode=self.mode, front=self.front, demo=bool(self.demo),
                      msg=B.english(self.msg) if lang == "en" else self.msg, ear=self.ear,
                      indexes=self._en_indexes if lang == "en" else self._tamil_indexes,

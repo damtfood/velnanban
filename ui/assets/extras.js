@@ -16,23 +16,40 @@
 
   // 3. Guide
   const guide = [
+    ["API key எடுக்க", "Angel One: https://smartapi.angelone.in\nGemini: https://aistudio.google.com/api-keys\nZerodha Kite: https://developers.kite.trade"],
     ["1. முதல் setup", "அமைப்புகள் → Angel One: API key, Client code, MPIN, TOTP secret போடு. இல்லையென்றால் Yahoo (delay) data; அதை வைத்து trade எடுக்காதே."],
     ["2. Gemini AI", "App-ல் key இருந்தால் தானாக வேலை செய்யும். சொந்த key: அமைப்புகள் → Gemini (aistudio.google.com-ல் எடு)."],
-    ["3. Stock சேர்", "Symbol (எ.கா. TCS) எழுதி NSE / BSE தேர்ந்து + Add Stock."],
+    ["3. Stock சேர்", "Symbol (எ.கா. TCS) எழுதி NSE / BSE தேர்ந்து + Add Stock. NIFTY, SENSEX தவிர அதிகபட்சம் 8 stock. Limit முடிந்தால் ஒன்றை Remove செய்து புதியது சேர்."],
     ["4. Signal mode", "Strict (நாளுக்கு 1), Balanced (நாளுக்கு 2), பழைய signal. Button அழுத்தினால் மாறும். பல நாள் trade வராமல் இருக்கலாம்."],
     ["5. Trade box", "CALL/PUT, Entry, Stop loss, Target index விலையில். Order app போடாது; broker-ல் நீயே போடு, stop loss கண்டிப்பாக."],
-    ["6. Timeframe", "Chart மேலே 1m - 1D. 5m தவிர மற்றவை trend தகவல் மட்டும்; signal எப்போதும் 5m."],
+    ["6. Timeframe", "Chart மேலே 1m - 1D. 5m தவிர மற்றவை trend தகவல் மட்டும்; signal எப்போதும் 5m. மாற்றிய பிறகு சில விநாடி காத்திரு."],
+    ["Night mode, மொழி", "🌙 button: கண்ணுக்கு இதமான மங்கிய வெளிச்சம். தமிழ் / English button: பேச்சு மொழி மாறும்."],
     ["7. Risk", "Capital, lot size போட்டால் lot எண்ணிக்கை சொல்லும். VIX limit, Event date போட்டால் புது trade தடுக்கும்."],
     ["8. Pet, Auto run, Full screen", "Pet-ஐ right click → மூடு. Auto run அமைப்புகளில். F11 full screen on / off."],
     ["முக்கியம்", "இது அறிகுறி மட்டும்; நிதி ஆலோசனை அல்ல. லாபம் உறுதி இல்லை. முதலில் paper trade செய்."],
   ];
+  const linked = t => {
+    const d = el("div", null, "max-width:700px;line-height:1.7;white-space:pre-line");
+    t.split(/(https:\/\/\S+)/).forEach(x => {
+      if (!x.startsWith("https://")) return d.append(x);
+      const a = el("a", x, "color:#7fc4ff"); a.href = x; a.target = "_blank"; a.rel = "noopener"; d.append(a);
+    });
+    return d;
+  };
   const page = el("div", null, "display:none;position:fixed;inset:0;z-index:80;overflow:auto;background:#070a14f5;color:#fff;padding:24px");
   const close = el("button", "← மூடு", btn); close.onclick = () => page.style.display = "none";
   page.append(close, el("h2", "📖 வேல் நண்பன் Guide"));
-  guide.forEach(([h, t]) => page.append(el("h3", h, "color:#e8c15f;margin:14px 0 4px"), el("div", t, "max-width:700px;line-height:1.7")));
+  guide.forEach(([h, t]) => page.append(el("h3", h, "color:#e8c15f;margin:14px 0 4px"), linked(t)));
   document.body.append(page);
   const open = el("button", "📖 Guide", btn + ";margin:6px 0;width:100%"); open.type = "button"; open.onclick = () => page.style.display = "block";
   document.querySelector("aside")?.append(open);
+
+  // Night mode
+  let night = false;
+  const moon = el("button", "🌙 Night mode: OFF", btn + ";margin:6px 0;width:100%"); moon.type = "button";
+  const paint = on => { night = !!on; document.documentElement.style.filter = night ? "brightness(.75) sepia(.25)" : ""; moon.textContent = "🌙 Night mode: " + (night ? "ON" : "OFF"); };
+  moon.onclick = () => { paint(!night); post("/api/prefs", { night }); };
+  document.querySelector("aside")?.append(moon);
 
   // 4. மயில் மீது முருகன், வேலுடன்
   const style = el("style");
@@ -60,6 +77,7 @@
   async function watch() {
     try {
       const s = await (await fetch("/api/state")).json();
+      paint(s.night);
       buttons.forEach(([tf, b]) => b.style.borderColor = tf === s.tf ? "#22d38a" : "#6b5a2e");
       for (const i of s.indexes || []) {
         const t = i.trade; if (!t) continue;

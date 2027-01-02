@@ -285,6 +285,7 @@ setInterval(() => {
 
 function play(msg) {
   if (player) { player.pause(); player = null; }
+  window.speechSynthesis?.cancel();
   if (loud() <= 0) return;
   if (!msg.audio) return fallbackVoice(msg.text);
   player = new Audio(msg.audio);
@@ -292,8 +293,10 @@ function play(msg) {
   player.onpause = () => talking(false);
   player.onplay = () => talking(true);
   player.onended = () => talking(false);
-  player.onerror = () => fallbackVoice(msg.text);
-  player.play().catch(() => fallbackVoice(msg.text));
+  const mine = player;   // பழைய செய்தி, புதியதன் மேல் பேசக்கூடாது
+  const retry = () => { if (player === mine) { player = null; fallbackVoice(msg.text); } };
+  player.onerror = retry;
+  player.play().catch(retry);
 }
 
 // Photoreal GPU-accelerated Vel animations + diagonal light-sweep sheen + mini voice wave

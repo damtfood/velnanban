@@ -130,15 +130,13 @@ PANEL = r"""
 </ol>
 <b style="color:#f5b81f">3) App-ஐ எப்படி use பண்றது</b>
 <ol style="padding-left:18px;margin:6px 0">
-<li>இடது பக்கம் symbol (RELIANCE, TCS, NIFTY...) type செய்து <b>+ Add</b> — அதிகபட்சம் 8 stock.</li>
+<li>இடது பக்கம் symbol (RELIANCE, TCS, NIFTY...) type செய்து <b>+ Add</b> — NIFTY, SENSEX தவிர அதிகபட்சம் 8 stock.</li>
 <li>காலை 9:00 app-ஐ திற. 9:12-க்கு pre-open விலையை type செய். 9:15-ல் ஓப்பன் bias சொல்லும். 9:30 முதல் live signal வரும்.</li>
 <li>Signal box-ல் Side (CALL/PUT), Entry, SL, Target, Chance % எல்லாம் தெரியும் — இது indication மட்டும், order தானா போடாது.</li>
 <li>வலது பக்கம் AppLock-ல் password வச்சா window lock ஆகும்; pet mode-ல் இருந்தும் signal சொல்லிக்கிட்டே இருக்கும்.</li>
 <li>App, Pet ரெண்டுக்கும் தனி on/off switch இருக்கு — Pet மட்டும் வச்சா desktop-ல சின்ன நண்பன் மாதிரி ஓடும்.</li>
 <li>🔊 பக்கத்துல Volume, Mute, தமிழ்/English குரல் மாத்த முடியும்.</li>
 </ol>
-<b style="color:#f5b81f">4) Microsoft Store-ல போட போறீங்களா?</b>
-<p class="mut">Paid license / subscription setup பத்தி முழு விளக்கம் chat-ல் கேளு — Partner Center account, MSIX packaging, Store-ன் சொந்த subscription API இதெல்லாம் step-by-step சொல்றேன். இந்த panel-ல சுருக்கமா போட முடியாத அளவுக்கு பெரிய பதில் அது.</p>
 </div>
 __CPR__<div class="mut" id="cfgnote" style="margin-top:8px"></div></div></div>
 <script>{ const t = document.getElementById("talk"); if (t) t.parentElement.prepend(document.getElementById("sbox")); }   // right panel-ன் மேலே

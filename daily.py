@@ -14,6 +14,9 @@ class Daily:
                 self.rows = list(csv.DictReader(f))
         except OSError:
             self.rows = []
+        for r in self.rows:        # பழைய CSV-ல் புது column இருக்காது
+            for s in SOURCES:
+                r[s] = r.get(s) or "WAIT"
 
     def save(self):
         tmp = self.path.with_suffix(".tmp")

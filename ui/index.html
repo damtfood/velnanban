@@ -357,7 +357,7 @@ function drawHLine(g, y, W, color, label, dashed = true) {
 function chart(c, sig, levels, adv, force = false) {
   const cv = $("chart"), W = cv.clientWidth, H = cv.clientHeight;
   if (W < 40 || H < 40) return;
-  const sigKey = `${uiLang}|${tab}|${W}x${H}|${c.length}|${c[c.length - 1]?.[4]}|${sig.length}|${levels?.join(",")}|${adv?.support}|${adv?.resist}|${hoverIdx}`;
+  const sigKey = `${uiLang}|${tab}|${W}x${H}|${c.length}|${c[0]?.[0]}|${c[1]?.[0]}|${c[c.length - 1]?.[0]}|${c[c.length - 1]?.[4]}|${sig.length}|${levels?.join(",")}|${adv?.support}|${adv?.resist}|${hoverIdx}`;
   if (!force && sigKey === lastChartKey) return;
   lastChartKey = sigKey;
   curCandles = c; curSignals = sig; curLevels = levels; curAdv = adv;
