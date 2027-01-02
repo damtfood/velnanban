@@ -1,53 +1,47 @@
-<?xml version="1.0" encoding="utf-8"?>
-<Package
-  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
-  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  IgnorableNamespaces="uap rescap desktop">
+name: Build Windows app
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt pyinstaller
+      - run: python test_app.py
+      - run: python test_alerts.py
+      - run: python embed.py
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+      - run: pyinstaller --collect-all winsdk --noconfirm --windowed --noupx --name VelNanban --icon ui/assets/icon.ico --version-file version_info.txt --add-data "ui;ui" --collect-data yfinance --collect-all webview --collect-all curl_cffi --collect-data tzdata --collect-all speech_recognition --collect-all sounddevice --collect-all kiteconnect app.py
+      - run: Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile MicrosoftEdgeWebview2Setup.exe
+      - run: choco install innosetup -y --no-progress
+      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer.iss'
+      - uses: actions/upload-artifact@v4
+        with: { name: VelNanban-Setup, path: installer/VelNanban-Setup.exe }
+      - name: Attach to GitHub Release (only when you push a tag like v5.0.0)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with: { files: installer/VelNanban-Setup.exe }
 
-  <!-- Identity/Publisher: Partner Center "Product Identity" page-ல கொடுக்கும் exact மதிப்பை இங்க copy செய்-->
-  <Identity
-    Name="DhineshkumarAdpc-MuruganT.VelNanban"
-    Publisher="CN=53E6F87B-2495-481C-8928-87970AE3DB6C"
-    Version="1.0.52.0"
-    ProcessorArchitecture="x64" />
-
-  <Properties>
-    <DisplayName>Vel Nanban</DisplayName>
-    <PublisherDisplayName>Dhineshkumar Adpc - Murugan Trader</PublisherDisplayName>
-    <Logo>Assets\StoreLogo.png</Logo>
-  </Properties>
-
-  <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22631.0" />
-  </Dependencies>
-
-  <Resources>
-    <Resource Language="ta-IN" />
-    <Resource Language="en-US" />
-  </Resources>
-
-  <Applications>
-    <Application Id="VelNanban" Executable="VelNanban.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements
-        DisplayName="Vel Nanban"
-        Description="Nifty 50 / Sensex 5-min trading signal companion — indication only, no auto order"
-        BackgroundColor="transparent"
-        Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png">
-        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
-      </uap:VisualElements>
-      <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="VelNanban.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="VelNanbanStartup" Enabled="false" DisplayName="Vel Nanban" />
-        </desktop:Extension>
-      </Extensions>
-    </Application>
-  </Applications>
-
-  <Capabilities>
-    <rescap:Capability Name="runFullTrust" />
-    <Capability Name="internetClient" />
-  </Capabilities>
-</Package>
+      # ---------- MSIX (Microsoft Store) package ----------
+      # Partner Center-ல் Product Identity கிடைச்சதும் AppxManifest.xml-ல்
+      # Identity Name/Publisher-ஐ அதே exact மதிப்புக்கு மாத்தவும்.
+      - name: Generate Store logo PNGs
+        run: python make_store_logos.py
+      - name: Prepare MSIX layout
+        run: |
+          New-Item -ItemType Directory -Force -Path msix_root\Assets
+          Copy-Item dist\VelNanban\* -Destination msix_root -Recurse
+          Copy-Item AppxManifest.xml -Destination msix_root\AppxManifest.xml
+          Copy-Item assets\*.png -Destination msix_root\Assets\
+      - name: Find makeappx.exe
+        id: sdk
+        run: |
+          $mk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe |
+                Sort-Object FullName -Descending | Select-Object -First 1
+          echo "makeappx=$($mk.FullName)" >> $env:GITHUB_OUTPUT
+      - name: Build MSIX
+        run: '& "${{ steps.sdk.outputs.makeappx }}" pack /d msix_root /p installer\VelNanban.msix /overwrite'
+      - uses: actions/upload-artifact@v4
+        with: { name: VelNanban-MSIX, path: installer/VelNanban.msix }
