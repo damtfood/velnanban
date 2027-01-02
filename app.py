@@ -118,6 +118,7 @@ class Core:
         self.indexes, self._tamil_indexes, self._en_indexes, self.updated, self.error = [], [], [], "", ""
         self._ver = 1
         self.notify = lambda title, text: None
+        self.answering = False
         self.pet_visible = lambda: False
         self.queue, self.background = [], False
         self.qlock = threading.RLock()
@@ -235,7 +236,8 @@ class Core:
         text = personal(text, other if english else self.name)
         text = english_only(ai.translate(text)) if english else B.tamil(text)
         self.quiet_since = time.time()
-        muted = time.time() < self.cfg.get("mute_until", 0) and not self.asking
+        muted = time.time() < self.cfg.get("mute_until", 0) and not (self.asking or self.answering)
+        self.answering = False
         if muted and not urgent:
             return                                  # focus mode: முக்கியமானது மட்டும்
         if urgent and B.idle_seconds() > 180:
@@ -420,6 +422,7 @@ class Core:
             threading.Thread(target=self.flush, daemon=True).start()
 
     def chat(self, text):
+        self.answering = True                    # பயனர் கேட்டது: பதில் கண்டிப்பாக பேச வேண்டும்
         found = re.search(r"\d{4,6}(\.\d+)?", text.replace(",", ""))
         low, high = (10000, 50000) if self.pending[:1] == ["NIFTY 50"] else (50000, 150000)
         if self.pending and found and low <= float(found[0]) <= high:
@@ -561,6 +564,9 @@ class Core:
                     alt = "ta-IN" if lang_code == "en-IN" else "en-IN"
                     text = rec.recognize_google(audio, language=alt)
             except sr.UnknownValueError:
+                self.answering = True
+                self.say("calm", "சரியா கேக்கல, இன்னொரு தடவை சொல்லு.")
+                self.flush()
                 return ""
             except (sr.RequestError, TimeoutError, OSError) as ex:
                 text = self.backup_speech(audio, lang_code, ex)
@@ -1190,6 +1196,7 @@ def main():
         core.front = "main"
         pet_visible(False)
 
+    win.events.maximized += restored
     quitting, hidden = threading.Event(), threading.Event()
     if not show_main:
         hidden.set()

@@ -265,6 +265,9 @@ function fallbackVoice(text) {
   if (!window.speechSynthesis) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
+  const lang = /[\u0b80-\u0bff]/.test(text) ? "ta" : "en", list = speechSynthesis.getVoices();
+  if (list.length && !list.some(v => v.lang.startsWith(lang)) && $("heard"))
+    $("heard").textContent = "🔇 Online குரல் வரல; Windows-ல் " + (lang === "ta" ? "Tamil" : "English") + " voice இல்லை. Internet பாரு.";
   u.lang = /[\u0b80-\u0bff]/.test(text) ? "ta-IN" : "en-IN";
   u.rate = 0.98;
   u.pitch = 1.04;
