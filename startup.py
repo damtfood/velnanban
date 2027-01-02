@@ -4,7 +4,7 @@ import json, os, subprocess, sys, threading
 from pathlib import Path
 
 FILE = Path(os.environ.get("APPDATA", Path.home())) / "VelNanban" / "config.json"
-DEFAULTS = {"name": "மச்சா", "source": "yahoo", "autorun_app": False, "autorun_pet": False, "lock": None, "stocks": {},
+DEFAULTS = {"name": "டேய்", "name_en": "", "source": "yahoo", "autorun_app": False, "autorun_pet": False, "lock": None, "stocks": {},
             "first_install_date": None}       # license trial-ஐ track பண்ண; முதல் முறை load ஆகும்போது set ஆகும்
 _saving = threading.Lock()
 RUN_KEY, VALUE = r"Software\Microsoft\Windows\CurrentVersion\Run", "VelNanban"
@@ -21,7 +21,7 @@ def load():
     except Exception:
         corrupt = True      # கெட்ட file: அழிக்காதே, default பயன்படுத்து (file-ஐ தொடாதே)
     cfg["name"] = str(cfg["name"])[:30]
-    if cfg["name"] == "மச்சான்":      # பழைய default பெயர்
+    if cfg["name"] in ("மச்சான்", "மச்சா", ""):      # பழைய default பெயர்
         cfg["name"] = DEFAULTS["name"]
     if not corrupt and not cfg.get("first_install_date"):
         cfg["first_install_date"] = dt.date.today().isoformat()

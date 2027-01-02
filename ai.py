@@ -67,7 +67,7 @@ def reply(text, name, indexes, api_key, info=None):
         import rules_src as _r
     rules = _r.template(name) + "APP INFO: " + json.dumps(info or {}, ensure_ascii=False, default=str) + "\nAPP DATA: " + context(indexes)
     if (info or {}).get("lang") == "en":
-        rules += "\nIMPORTANT: The user switched to English. Reply like a warm casual Indian friend in simple natural English only (call them only macha, never bro), 1-2 short sentences (no markdown or emoji)."
+        rules += "\nIMPORTANT: The user switched to English. Reply like a warm casual Indian friend in simple natural English only (address them as dei or by name, never bro), speak like a real person with contractions, 1-2 short sentences (no markdown or emoji)."
     turn = {"role": "user", "parts": [{"text": text[:500]}]}
     with _hist_lock:
         recent_hist = list(history[-12:])

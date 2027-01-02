@@ -1,5 +1,5 @@
 """Desktop pet: Windows transparent window. மயிலுடன் முருகன் (ui/assets/pet), குரல் bubble, wave."""
-import glob, math, os, random, threading, time
+import ctypes, glob, math, os, random, threading, time
 
 
 QUIPS_TA = (
@@ -20,6 +20,33 @@ QUIPS_EN = (
 )
 
 
+def paint_layered(hwnd, hbmp, w, h):
+    """Per-pixel alpha: ஓரங்கள் தெளிவாக, நிழல் மென்மையாக."""
+    from ctypes import wintypes as wt
+    u, gdi = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    u.GetDC.restype = gdi.CreateCompatibleDC.restype = gdi.SelectObject.restype = ctypes.c_void_p
+    u.GetDC.argtypes = [ctypes.c_void_p]
+    u.ReleaseDC.argtypes = [ctypes.c_void_p] * 2
+    gdi.CreateCompatibleDC.argtypes = gdi.DeleteDC.argtypes = gdi.DeleteObject.argtypes = [ctypes.c_void_p]
+    gdi.SelectObject.argtypes = [ctypes.c_void_p] * 2
+    u.GetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    u.SetWindowLongW.argtypes = [ctypes.c_void_p, ctypes.c_int, wt.LONG]
+    u.UpdateLayeredWindow.argtypes = [ctypes.c_void_p] * 6 + [wt.DWORD, ctypes.c_void_p, wt.DWORD]
+    ex = u.GetWindowLongW(hwnd, -20)
+    if not ex & 0x80000:
+        u.SetWindowLongW(hwnd, -20, ex | 0x80000)   # WS_EX_LAYERED
+    screen = u.GetDC(None)
+    mem = gdi.CreateCompatibleDC(screen)
+    old = gdi.SelectObject(mem, hbmp)
+    size, origin = wt.SIZE(w, h), wt.POINT(0, 0)
+    blend = (ctypes.c_ubyte * 4)(0, 0, 255, 1)       # AC_SRC_OVER, AC_SRC_ALPHA
+    u.UpdateLayeredWindow(hwnd, screen, None, ctypes.byref(size), mem, ctypes.byref(origin), 0, ctypes.byref(blend), 2)
+    gdi.SelectObject(mem, old)
+    gdi.DeleteObject(hbmp)
+    gdi.DeleteDC(mem)
+    u.ReleaseDC(None, screen)
+
+
 def create(core, on_open, on_touch):
     """GUI thread-ல் அழைக்க வேண்டும். visible(True/False) function திருப்பித் தரும்."""
     import clr
@@ -29,12 +56,13 @@ def create(core, on_open, on_touch):
     from System.Drawing import (Bitmap, Color, Font, FontStyle, Graphics, GraphicsUnit, Pen, Point,
                                 RectangleF, Size, SolidBrush, StringAlignment, StringFormat, StringTrimming)
     from System.Drawing.Drawing2D import GraphicsPath, InterpolationMode, SmoothingMode
+    from System.Drawing.Text import TextRenderingHint
     from System.Windows.Forms import (CloseReason, ContextMenuStrip, Cursor, Form, FormBorderStyle,
-                                      FormStartPosition, MouseButtons, PictureBox, Screen, Timer)
+                                      FormStartPosition, MouseButtons, Screen, Timer)
 
     rgb = lambda h, a=255: Color.FromArgb(a, int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
     key = rgb("010203")
-    form, box = Form(), PictureBox()
+    form = Form()
     probe = form.CreateGraphics()
     k = probe.DpiX / 96.0
     probe.Dispose()
@@ -44,11 +72,9 @@ def create(core, on_open, on_touch):
     form.FormBorderStyle = getattr(FormBorderStyle, "None")
     form.ShowInTaskbar, form.TopMost = False, True
     form.StartPosition = FormStartPosition.Manual
-    form.BackColor = form.TransparencyKey = box.BackColor = key
-    form.ClientSize = box.Size = Size(w, h)
+    form.ClientSize = Size(w, h)
     area = Screen.PrimaryScreen.WorkingArea
     form.Location = Point(area.Right - w - int(14 * k), area.Bottom - h - int(10 * k))
-    form.Controls.Add(box)
 
     font = Font("Nirmala UI", 11.5, FontStyle.Regular, GraphicsUnit.Pixel)
     qfont = Font("Nirmala UI", 10.5, FontStyle.Bold, GraphicsUnit.Pixel)
@@ -65,7 +91,6 @@ def create(core, on_open, on_touch):
              for n in (*pics, "dismount")}
 
     B = {
-        "shadow": SolidBrush(rgb("1a1a1a")),
         "bub": SolidBrush(rgb("10172b")),
         "pill": SolidBrush(rgb("0d1220")),
         "txt": SolidBrush(rgb("f7f2e4")),
@@ -171,7 +196,8 @@ def create(core, on_open, on_touch):
 
         bmp = Bitmap(w, h)
         g = Graphics.FromImage(bmp)
-        g.Clear(key)
+        g.Clear(Color.Transparent)
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit
         g.SmoothingMode = SmoothingMode.AntiAlias
         g.ScaleTransform(float(k), float(k))
 
@@ -208,8 +234,6 @@ def create(core, on_open, on_touch):
         pw, ph = pic.Width * fit, pic.Height * fit
         breath = 1.0 if clips[name] else 1.0 + 0.012 * math.sin(now * 2.4)       # மூச்சு: கால் தரையில், உடல் லேசா உயரும்
         tilt = 0.0 if name != "flying_up" else 3.0 * math.sin(now * 2.5)
-        if name != "flying_up":
-            g.FillEllipse(B["shadow"], float(150.0 - pw * 0.36), 298.0, float(pw * 0.72), 9.0)
         g.InterpolationMode = InterpolationMode.HighQualityBicubic
         before = g.Save()
         g.TranslateTransform(float(150.0 + dx), float(304.0 + dy))
@@ -228,21 +252,9 @@ def create(core, on_open, on_touch):
                 bx = 133.0 + i * 8.0
                 g.FillRectangle(wb, bx, 317.0 - bh / 2.0, 3.6, bh)
 
-        # Rising golden sparkles
-        alive = []
-        for sx, sy, vx, vy, t0, life in st["sparks"]:
-            el = now - t0
-            if el < life:
-                r = 3.0 * (1.0 - el / life)
-                if r > 0.4:
-                    oval(g, B["spark"], sx + vx * el, sy + vy * el, r, r)
-                alive.append([sx, sy, vx, vy, t0, life])
-        st["sparks"] = alive
-
         g.Dispose()
-        old, box.Image = box.Image, bmp
-        if old is not None:
-            old.Dispose()
+        paint_layered(form.Handle.ToInt64(), bmp.GetHbitmap(Color.FromArgb(0)).ToInt64(), w, h)
+        bmp.Dispose()
 
     menu = ContextMenuStrip()
     menu.Items.Add("ஆப் திற / Open").Click += lambda *_: threading.Thread(target=on_open, daemon=True).start()
@@ -257,7 +269,7 @@ def create(core, on_open, on_touch):
     menu.Items.Add("✨ ஆசி / Bless").Click += do_bless
     menu.Items.Add("மறை / Hide").Click += lambda *_: form.Hide()
     menu.Items.Add("❌ முழுவதும் மூடு / Exit").Click += lambda *_: getattr(core, "quit", lambda: None)()
-    box.ContextMenuStrip = menu
+    form.ContextMenuStrip = menu
 
     def down(_, e):
         if e.Button == MouseButtons.Left:
@@ -274,10 +286,10 @@ def create(core, on_open, on_touch):
         if e.CloseReason == CloseReason.UserClosing:
             e.Cancel = True
 
-    box.MouseDown += down
-    box.MouseMove += move
-    box.MouseUp += lambda *_: st.update(drag=None)
-    box.DoubleClick += lambda *_: threading.Thread(target=on_open, daemon=True).start()
+    form.MouseDown += down
+    form.MouseMove += move
+    form.MouseUp += lambda *_: st.update(drag=None)
+    form.DoubleClick += lambda *_: threading.Thread(target=on_open, daemon=True).start()
     form.FormClosing += closing
 
     timer = Timer()

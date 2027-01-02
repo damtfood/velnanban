@@ -65,9 +65,17 @@ def english_only(text):
     return " ".join(keep)
 
 
+def personal(text, name):
+    """'மச்சா' இருக்கும் இடத்தில் பயனர் பெயர் (அல்லது டேய்)."""
+    text = re.sub(r"மச்சா(ன்)?|\b[Mm]acha\b|\b[Mm]achan\b", lambda _: name, text)
+    return re.sub(r"(டேய்|\b[Dd]ei\b)([\s,!]+(?:டேய்|[Dd]ei\b))+", r"\1", text)
+
+
 def speakable(text):
     """குரலுக்கு: HTML/emoji/punctuation நீக்கி, natural உச்சரிப்பில்."""
     text = re.sub(r"<[^>]+>", " ", text)
+    for a, b in (("SL", "stop loss"), ("CE", "call"), ("PE", "put"), ("RR", "risk reward")):
+        text = re.sub(rf"\b{a}\b", b, text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", text)
     text = text.replace("·", ", ").replace("|", ", ").replace("->", " ").replace("₹", "ரூபாய் ")
     text = text.replace("%", " சதவீதம்")
@@ -214,6 +222,8 @@ class Core:
         mood = next((m for m, _, u in items if u), items[0][0])
         text = B.casual(mood, " ".join(t for _, t, _ in items))
         english = self.cfg.get("lang") == "en"
+        other = self.cfg.get("name_en") or "dei"
+        text = personal(text, other if english else self.name)
         text = english_only(ai.translate(text)) if english else B.tamil(text)
         self.quiet_since = time.time()
         if urgent and B.idle_seconds() > 180:
@@ -584,6 +594,11 @@ class Core:
             self.setting("events", found[:60])
         if d.get("tf") in extras.FRAMES:
             self.setting("tf", d["tf"])
+        if isinstance(d.get("name"), str):
+            self.name = d["name"].strip()[:30] or "டேய்"
+            self.setting("name", self.name)
+        if isinstance(d.get("name_en"), str):
+            self.setting("name_en", d["name_en"].strip()[:30])
         if isinstance(d.get("night"), bool):
             self.setting("night", d["night"])
         if d.get("signal_mode") in E.MODES:
@@ -905,7 +920,7 @@ class Core:
             ai_state = B.english(ai.state) if (lang == "en" and ai.state) else ai.state
             s = dict(ver=self._ver, box=self.box, volume=self.cfg.get("volume", 90), mute=self.cfg.get("mute", False),
                      lang=lang, voice_gender=self.cfg.get("voice_gender", "male"), fvg_smc=mktlab.FVG_ON,
-                     strict=E.STRICT, signal_mode=self.signal_mode, tf=self.cfg.get("tf", 5), night=self.cfg.get("night", False), simple=self.cfg.get("simple", True),
+                     strict=E.STRICT, signal_mode=self.signal_mode, tf=self.cfg.get("tf", 5), night=self.cfg.get("night", False), name_en=self.cfg.get("name_en", ""), simple=self.cfg.get("simple", True),
                      selected=self.selected, user=self.name, mode=self.mode, front=self.front, demo=bool(self.demo),
                      msg=B.english(self.msg) if lang == "en" else self.msg, ear=self.ear,
                      indexes=self._en_indexes if lang == "en" else self._tamil_indexes,
