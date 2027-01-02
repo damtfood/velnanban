@@ -291,6 +291,7 @@ function play(msg) {
   if (player) { player.pause(); player = null; }
   window.speechSynthesis?.cancel();
   if (loud() <= 0) return;
+  if (msg.muted) return;
   if (!msg.audio) return fallbackVoice(msg.text);
   player = new Audio(msg.audio);
   player.volume = loud();

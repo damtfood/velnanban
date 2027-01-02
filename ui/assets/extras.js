@@ -51,21 +51,35 @@
   moon.onclick = () => { paint(!night); post("/api/prefs", { night }); };
   document.querySelector("aside")?.append(moon);
 
-  // உங்கள் பெயர்
+  // உங்கள் பெயர் + Save
+  let dirty = false;
   const names = [["name", "உங்க பெயர் (தமிழ்)"], ["name_en", "Your name (English)"]].map(([k, label]) => {
     const i = el("input", null, "width:100%;margin:4px 0;padding:8px;box-sizing:border-box");
-    i.placeholder = label; i.maxLength = 30;
-    i.onchange = () => post("/api/prefs", { [k]: i.value });
+    i.placeholder = label; i.maxLength = 30; i.oninput = () => { dirty = true; };
+    i.onkeydown = e => { if (e.key === "Enter") saveNames(); };
     document.querySelector("aside")?.append(i);
-    return [k === "name" ? "user" : k, i];
+    return [k, i];
   });
-  const showNames = s => names.forEach(([k, i]) => { if (document.activeElement !== i) i.value = s[k] === "டேய்" ? "" : s[k] || ""; });
+  const save = el("button", "💾 பெயர் Save", btn + ";width:100%;margin:4px 0"); save.type = "button";
+  async function saveNames() {
+    try {
+      await post("/api/prefs", Object.fromEntries(names.map(([k, i]) => [k, i.value])));
+      dirty = false; save.textContent = "✅ Saved";
+    } catch { save.textContent = "❌ Save ஆகல, மறுபடி அழுத்து"; }
+    setTimeout(() => { save.textContent = "💾 பெயர் Save"; }, 2500);
+  }
+  save.onclick = saveNames;
+  document.querySelector("aside")?.append(save);
+  const showNames = s => {
+    if (dirty) return;
+    names.forEach(([k, i]) => { const v = s[k === "name" ? "user" : k]; if (document.activeElement !== i) i.value = v === "டேய்" ? "" : v || ""; });
+  };
 
   // 4. மயில் மீது முருகன், வேலுடன்
   const style = el("style");
-  style.textContent = "@keyframes vfly{0%{transform:translate(-260px,0)}25%{transform:translate(25vw,-50px)}50%{transform:translate(50vw,10px)}75%{transform:translate(75vw,-40px)}100%{transform:translate(110vw,-10px)}}@keyframes vpop{0%{transform:scale(.3) rotate(-8deg)}70%{transform:scale(1.08) rotate(3deg)}100%{transform:scale(1)}}";
+  style.textContent = "@keyframes vfly{0%{transform:translate(-150px,0)}25%{transform:translate(25vw,-50px)}50%{transform:translate(50vw,10px)}75%{transform:translate(75vw,-40px)}100%{transform:translate(110vw,-10px)}}@keyframes vpop{0%{transform:scale(.3) rotate(-8deg)}70%{transform:scale(1.08) rotate(3deg)}100%{transform:scale(1)}}";
   document.head.append(style);
-  const art = `<img src="/assets/pet-fly.webp" alt="முருகன்" width="260" style="display:block">`;
+  const art = `<img src="/assets/pet-fly.webp" alt="முருகன்" width="150" style="display:block">`;
   function fly() {
     const d = el("div", null, "position:fixed;left:0;top:18vh;z-index:70;pointer-events:none;animation:vfly 6s linear forwards");
     d.innerHTML = art; document.body.append(d); setTimeout(() => d.remove(), 6100);

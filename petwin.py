@@ -5,7 +5,7 @@ import ctypes, glob, math, os, random, threading, time
 QUIPS_TA = (
     "வெற்றி வேல்! ✨",
     "முருகன் துணை!",
-    "பொறுமையா இருடா!",
+    "பொறுமையா இரு!",
     "SL மறக்காதே!",
     "நல்ல chance வரும்!",
     "தண்ணி குடிச்சியா?",
@@ -13,7 +13,7 @@ QUIPS_TA = (
 QUIPS_EN = (
     "Vetri Vel! ✨",
     "Murugan is with you!",
-    "Stay patient, macha!",
+    "Stay patient!",
     "Never skip SL!",
     "Clean setup coming!",
     "Drink some water!",
@@ -53,18 +53,20 @@ def create(core, on_open, on_touch):
     clr.AddReference("System.Drawing")
     clr.AddReference("System.Windows.Forms")
     from System import Action
+    from System.Media import SystemSounds
     from System.Drawing import (Bitmap, Color, Font, FontStyle, Graphics, GraphicsUnit, Pen, Point,
                                 RectangleF, Size, SolidBrush, StringAlignment, StringFormat, StringTrimming)
     from System.Drawing.Drawing2D import GraphicsPath, InterpolationMode, SmoothingMode
     from System.Drawing.Text import TextRenderingHint
-    from System.Windows.Forms import (CloseReason, ContextMenuStrip, Cursor, Form, FormBorderStyle,
+    from System.Windows.Forms import (CloseReason, ContextMenuStrip, ToolStripMenuItem, Cursor, Form, FormBorderStyle,
                                       FormStartPosition, MouseButtons, Screen, Timer)
 
     rgb = lambda h, a=255: Color.FromArgb(a, int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
     key = rgb("010203")
     form = Form()
     probe = form.CreateGraphics()
-    k = probe.DpiX / 96.0
+    dpi = probe.DpiX / 96.0
+    k = dpi * core.cfg.get("pet_size", 1.0)
     probe.Dispose()
     lw, lh = 300.0, 330.0
     w, h = int(lw * k), int(lh * k)
@@ -75,6 +77,9 @@ def create(core, on_open, on_touch):
     form.ClientSize = Size(w, h)
     area = Screen.PrimaryScreen.WorkingArea
     form.Location = Point(area.Right - w - int(14 * k), area.Bottom - h - int(10 * k))
+    saved = core.cfg.get("pet_pos")          # கடைசியா இழுத்து வச்ச இடம்
+    if saved and area.Left <= saved[0] <= area.Right - w and area.Top <= saved[1] <= area.Bottom - h:
+        form.Location = Point(int(saved[0]), int(saved[1]))
 
     font = Font("Nirmala UI", 11.5, FontStyle.Regular, GraphicsUnit.Pixel)
     qfont = Font("Nirmala UI", 10.5, FontStyle.Bold, GraphicsUnit.Pixel)
@@ -172,7 +177,26 @@ def create(core, on_open, on_touch):
         if a in ("bless", "velPulse", "spin", "gleam"):
             add_sparks(5)
 
+    def with_name(line):
+        name = core.cfg.get("name_en" if core.cfg.get("lang") == "en" else "name", "")
+        return f"{name}, {line}" if name and name != "டேய்" else line
+
+    def due_reminders():
+        items = core.cfg.get("reminders", [])
+        due = [r for r in items if r[0] <= time.time()]
+        if not due:
+            return
+        core.setting("reminders", [r for r in items if r not in due])
+
+        def speak():
+            for _, what in due:
+                core.say("alert", "⏰ " + what, True)
+            core.flush()
+
+        threading.Thread(target=speak, daemon=True).start()
+
     def render(*_):
+        due_reminders()
         if not form.Visible:
             return
         now = time.time()
@@ -185,6 +209,8 @@ def create(core, on_open, on_touch):
             if st["mood"] in ("alert", "happy", "love"):
                 st["act"], st["act_until"] = "bless", now + 2.0
                 add_sparks(6)
+            if st["mood"] in ("alert", "angry") and core.cfg.get("mute_until", 0) < now:
+                SystemSounds.Asterisk.Play()          # சிறப்பு alert ஒலி
 
         if now >= st["next_act"]:
             choose_act(now, st["mood"])
@@ -205,16 +231,18 @@ def create(core, on_open, on_touch):
             rounded_rect(g, 48.0, 6.0, 204.0, 88.0, 14.0, B["bub"], P["bub"])
             g.DrawString(st["text"], font, B["txt"], RectangleF(56.0, 11.0, 188.0, 78.0), fmt)
         elif show_quip and st["quip"]:
-            rounded_rect(g, 78.0, 68.0, 144.0, 25.0, 12.0, B["pill"], P["bub"])
-            g.DrawString(st["quip"], qfont, B["gold_txt"], RectangleF(82.0, 70.0, 136.0, 21.0), fmt)
+            rounded_rect(g, 40.0, 68.0, 220.0, 25.0, 12.0, B["pill"], P["bub"])
+            g.DrawString(st["quip"], qfont, B["gold_txt"], RectangleF(44.0, 70.0, 212.0, 21.0), fmt)
 
         # மனநிலைக்கு ஏற்ற pose: alert/happy = பறக்கும், சில நேரம் சவாரி, இல்லையேல் அருகில் நிற்கும்
         # message வரும்போது: நின்று பேசுவார். இல்லையேல் சும்மா நிற்பார். பறப்பது app திறக்கும்போது மட்டும்.
         speaking = talk or (show_bub and age < 1.5 + n * 0.07)
         if show_bub or talk:
             st["land"] = 0.0
+        quip_end = st["quip_until"]
         t = now - st["land"]
         dx = dy = 0.0
+        hop = -9.0 * abs(math.sin(now * 5.0)) if show_bub and st["mood"] == "happy" else 0.0
         if t < 2.2:                     # பறந்து மெதுவா இறங்குதல்
             left = (1.0 - t / 2.2) ** 3
             name, dy, dx = "flying_up", -95.0 * left, 45.0 * left
@@ -222,7 +250,8 @@ def create(core, on_open, on_touch):
             name = "dismount"           # மயிலில் இருந்து இறங்குதல் (video)
         else:
             name = "standing_beside"
-            dx = 4.0 * math.sin(now * 36.0) if act == "shake" and not speaking else 0.0
+            dx = 3.0 * math.sin(now * 30.0) if show_bub and st["mood"] == "angry" and age < 1.5 else 0.0
+            dy = hop
         if name == "dismount":
             pic = clips[name][min(int((t - 2.2) * 12), len(clips[name]) - 1)]
         elif name == "standing_beside" and len(clips[name]) >= 40:
@@ -257,17 +286,99 @@ def create(core, on_open, on_touch):
                 bx = 133.0 + i * 8.0
                 g.FillRectangle(wb, bx, 317.0 - bh / 2.0, 3.6, bh)
 
+        # special alert: pet சுற்றி துடிக்கும் தங்க வளையம் (box notification-க்கு பதில்)
+        if show_bub and st["mood"] in ("alert", "angry") and age < 5.0:
+            for ring in range(3):
+                phase = (now * 1.4 + ring / 3.0) % 1.0
+                size = 90.0 + 190.0 * phase
+                pen = Pen(rgb("ffd24a", int(230 * (1.0 - phase))), 4.0)
+                g.DrawEllipse(pen, float(150.0 - size / 2), float(304.0 - size * 0.16), float(size), float(size * 0.16))
+                pen.Dispose()
+        # உணர்ச்சி குறி: செய்தியின் மனநிலை / இரவில் தூக்கம்
+        feel = {"alert": "❗", "happy": "🎉", "angry": "😟", "love": "💛"}.get(st["mood"], "") if show_bub else ""
+        if not show_bub and not talk and (time.localtime().tm_hour >= 22 or time.localtime().tm_hour < 6):
+            feel = "💤"
+        if now < quip_end:
+            feel = "💛"
+        if feel:
+            g.DrawString(feel, qfont, B["gold"], 262.0, float(112.0 + 5.0 * math.sin(now * 4.0)))
         g.Dispose()
         paint_layered(form.Handle.ToInt64(), bmp.GetHbitmap(Color.FromArgb(0)).ToInt64(), w, h)
         bmp.Dispose()
 
+    core.pet_visible = lambda: form.Visible
     menu = ContextMenuStrip()
+
+    # Reminder: app ஓடிக்கொண்டிருக்கும் வரை; restart ஆனாலும் நினைவில் இருக்கும்
+    remind = ToolStripMenuItem("⏰ Reminder")
+
+    def add_reminder(minutes, what):
+        core.setting("reminders", core.cfg.get("reminders", []) + [[time.time() + minutes * 60, what]])
+        st.update(quip=f"⏰ {minutes} நிமிடத்தில் சொல்றேன்", quip_until=time.time() + 3.0)
+
+    for label, minutes, what in (("5 நிமிடம்", 5, "நீ வச்ச 5 நிமிடம் ஆச்சு!"),
+                                 ("15 நிமிடம்", 15, "நீ வச்ச 15 நிமிடம் ஆச்சு!"),
+                                 ("1 மணி நேரம்", 60, "நீ வச்ச ஒரு மணி நேரம் ஆச்சு!"),
+                                 ("💧 தண்ணி (30 நிமிடம்)", 30, "தண்ணி குடி!"),
+                                 ("👀 கண் ஓய்வு (20 நிமிடம்)", 20, "கண்ணுக்கு ஓய்வு குடு!")):
+        remind.DropDownItems.Add(label).Click += lambda *_, m=minutes, w=what: add_reminder(m, w)
+    remind.DropDownItems.Add("எல்லா reminder-ம் ரத்து").Click += lambda *_: core.setting("reminders", [])
+    menu.Items.Add(remind)
+    def set_size(size):
+        nonlocal k, w, h
+        core.setting("pet_size", size)
+        k = dpi * size
+        w, h = int(lw * k), int(lh * k)
+        form.ClientSize = Size(w, h)
+        area = Screen.PrimaryScreen.WorkingArea      # பெரிதாக்கினால் திரைக்கு வெளியே போகக்கூடாது
+        form.Location = Point(min(form.Location.X, area.Right - w), min(form.Location.Y, area.Bottom - h))
+
+    sizes = ToolStripMenuItem("📏 Size")
+    for label, value in (("சின்னது", 0.7), ("நடுத்தரம்", 1.0), ("பெரியது", 1.3)):
+        sizes.DropDownItems.Add(label).Click += lambda *_, v=value: set_size(v)
+    menu.Items.Add(sizes)
+
+    def mute(minutes):
+        core.setting("mute_until", time.time() + minutes * 60 if minutes else 0)
+        st.update(quip="🔕 1 மணி நேரம் அமைதி" if minutes else "🔔 சத்தம் வந்தாச்சு", quip_until=time.time() + 3.0)
+
+    menu.Items.Add("🔕 Focus: 1 மணி நேரம் அமைதி").Click += lambda *_: mute(60)
+    menu.Items.Add("🔔 அமைதி ரத்து").Click += lambda *_: mute(0)
+
+    def custom_reminder(*_):
+        clr.AddReference("Microsoft.VisualBasic")
+        from Microsoft.VisualBasic import Interaction
+        answer = Interaction.InputBox("நிமிடம் அல்லது நேரம், பிறகு செய்தி.\nஉதாரணம்:  10 tea குடி\n14:45 position பாரு",
+                                      "Reminder", "", -1, -1).strip()
+        if not answer:
+            return
+        when, _, what = answer.partition(" ")
+        try:
+            if ":" in when:
+                now = time.localtime()
+                hh, mm = (int(x) for x in when.split(":"))
+                if not (0 <= hh < 24 and 0 <= mm < 60):
+                    raise ValueError
+                at = time.mktime((now.tm_year, now.tm_mon, now.tm_mday, hh, mm, 0, 0, 0, -1))
+                if at <= time.time():
+                    at += 86400                        # நேரம் கடந்திருந்தால் நாளை
+            else:
+                at = time.time() + max(1, int(when)) * 60
+        except (ValueError, OverflowError):
+            st.update(quip="⏰ புரியல. 10 tea குடி மாதிரி எழுது", quip_until=time.time() + 4.0)
+            return
+        core.setting("reminders", core.cfg.get("reminders", []) + [[at, what or "நீ வச்ச reminder!"]])
+        st.update(quip="⏰ Reminder வச்சாச்சு", quip_until=time.time() + 3.0)
+
+    remind.DropDownItems.Add("✏️ Custom...").Click += custom_reminder
+    menu.Items.Add("🌐 தமிழ் / English").Click += lambda *_: core.setting(
+        "lang", "ta" if core.cfg.get("lang") == "en" else "en")
     menu.Items.Add("ஆப் திற / Open").Click += lambda *_: threading.Thread(target=on_open, daemon=True).start()
 
     def do_bless(*_):
         now = time.time()
         quips = QUIPS_EN if core.cfg.get("lang") == "en" else QUIPS_TA
-        st.update(act="bless", act_until=now + 2.0, quip=quips[st["quip_idx"] % len(quips)],
+        st.update(act="bless", act_until=now + 2.0, quip=with_name(quips[st["quip_idx"] % len(quips)]),
                   quip_until=now + 2.3, quip_idx=st["quip_idx"] + 1)
         add_sparks(7)
 
@@ -293,7 +404,12 @@ def create(core, on_open, on_touch):
 
     form.MouseDown += down
     form.MouseMove += move
-    form.MouseUp += lambda *_: st.update(drag=None)
+    def drop(*_):
+        if st["drag"]:
+            st.update(drag=None)
+            core.setting("pet_pos", [form.Location.X, form.Location.Y])
+
+    form.MouseUp += drop
     form.DoubleClick += lambda *_: threading.Thread(target=on_open, daemon=True).start()
     form.FormClosing += closing
 

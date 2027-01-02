@@ -66,20 +66,28 @@ def english_only(text):
 
 
 def personal(text, name):
-    """'மச்சா' இருக்கும் இடத்தில் பயனர் பெயர் (அல்லது டேய்)."""
-    text = re.sub(r"மச்சா(ன்)?|\b[Mm]acha\b|\b[Mm]achan\b", lambda _: name, text)
-    return re.sub(r"(டேய்|\b[Dd]ei\b)([\s,!]+(?:டேய்|[Dd]ei\b))+", r"\1", text)
+    """பெயர் இருந்தால் அதைச் சொல்; இல்லையேல் விளிச்சொல்லே வேண்டாம் (நீ/வா/போ)."""
+    call = r"(?<![\w\u0b80-\u0bff])(?:டேய்|மச்சான்|மச்சா|[Mm]achan|[Mm]acha|[Dd]ei)(?![\w\u0b80-\u0bff])"
+    if name and name not in ("டேய்", "dei"):
+        text = re.sub(call, lambda _: name, text)
+        return re.sub(rf"({re.escape(name)})([\s,!]+{re.escape(name)})+", r"\1", text)
+    text = re.sub(call + r"[,]?[ \t]*", "", text)
+    return re.sub(r"[ \t]+([!?.,])", r"\1", text).strip(" ,")
 
 
 def speakable(text):
     """குரலுக்கு: HTML/emoji/punctuation நீக்கி, natural உச்சரிப்பில்."""
     text = re.sub(r"<[^>]+>", " ", text)
+    # பெரிய எண்கள் சரளமாக: 82,184.81 -> 82184
+    text = re.sub(r"(\d{1,3}(?:,\d{2,3})+|\d{4,})(\.\d+)?", lambda m: m[1].replace(",", ""), text)
+    text = re.sub(r"\b1:(\d)\b", r"1 to \1", text)
     for a, b in (("SL", "stop loss"), ("CE", "call"), ("PE", "put"), ("RR", "risk reward")):
         text = re.sub(rf"\b{a}\b", b, text)
     text = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", text)
-    text = text.replace("·", ", ").replace("|", ", ").replace("->", " ").replace("₹", "ரூபாய் ")
-    text = text.replace("%", " சதவீதம்")
     is_tamil = any("\u0b80" <= ch <= "\u0bff" for ch in text)
+    rupees, percent = ("ரூபாய் ", " சதவீதம்") if is_tamil else ("rupees ", " percent")
+    text = text.replace("·", ", ").replace("|", ", ").replace("->", " ").replace("₹", rupees)
+    text = text.replace("%", percent)
     if is_tamil:
         for a, b in SAY.items():
             text = re.sub(rf"\b{re.escape(a)}\b", b, text)
@@ -106,10 +114,11 @@ class Core:
         self.mic, self.hush = threading.Lock(), threading.Event()
         self.done, self.heard, self.said = set(), set(), {}
         self.day, self.closed, self.exited = None, {}, set()
-        self.msg = dict(id=0, mood="love", text=f"வெற்றி வேல் {self.name}! வந்துட்டியா, நான் ரெடிடா.", audio=None)
+        self.msg = dict(id=0, mood="love", text=personal(f"வெற்றி வேல் {self.name}! வந்துட்டியா, நான் ரெடிடா.", self.name), audio=None)
         self.indexes, self._tamil_indexes, self._en_indexes, self.updated, self.error = [], [], [], "", ""
         self._ver = 1
         self.notify = lambda title, text: None
+        self.pet_visible = lambda: False
         self.queue, self.background = [], False
         self.qlock = threading.RLock()
         self.pending, self.mood, self.asking, self.recent = [], "calm", False, {}
@@ -222,19 +231,23 @@ class Core:
         mood = next((m for m, _, u in items if u), items[0][0])
         text = B.casual(mood, " ".join(t for _, t, _ in items))
         english = self.cfg.get("lang") == "en"
-        other = self.cfg.get("name_en") or "dei"
+        other = self.cfg.get("name_en") or ""
         text = personal(text, other if english else self.name)
         text = english_only(ai.translate(text)) if english else B.tamil(text)
         self.quiet_since = time.time()
+        muted = time.time() < self.cfg.get("mute_until", 0) and not self.asking
+        if muted and not urgent:
+            return                                  # focus mode: முக்கியமானது மட்டும்
         if urgent and B.idle_seconds() > 180:
             mood, text = "angry", ("Hey, where are you? Come quickly! " if english else f"டேய் {self.name}! எங்கடா போன? சீக்கிரம் வா! ") + text
         self.mood = mood
-        audio = self.voice(text)
+        audio = None if muted else self.voice(text)
         with self.lock:
-            self.msg = dict(id=self.msg["id"] + 1, mood=mood, text=text, audio=audio, ask=self.asking)
+            self.msg = dict(id=self.msg["id"] + 1, mood=mood, text=text, audio=audio, ask=self.asking, muted=muted)
             self._ver += 1
             self.asking = False
-        if urgent or self.front == "pet":
+        # pet திரையில் இருந்தால் Windows box வேண்டாம்: அது pet-ஐ மறைக்கும்
+        if (urgent or self.front == "pet") and not muted and not self.pet_visible():
             self.notify(f"{B.FACE[mood]} வேல் நண்பன்", text[:250])
 
     def fresh(self, key, now):
@@ -921,7 +934,7 @@ class Core:
             s = dict(ver=self._ver, box=self.box, volume=self.cfg.get("volume", 90), mute=self.cfg.get("mute", False),
                      lang=lang, voice_gender=self.cfg.get("voice_gender", "male"), fvg_smc=mktlab.FVG_ON,
                      strict=E.STRICT, signal_mode=self.signal_mode, tf=self.cfg.get("tf", 5), night=self.cfg.get("night", False), name_en=self.cfg.get("name_en", ""), simple=self.cfg.get("simple", True),
-                     selected=self.selected, user=self.name, mode=self.mode, front=self.front, demo=bool(self.demo),
+                     selected=self.selected, user="" if self.name == "டேய்" else self.name, mode=self.mode, front=self.front, demo=bool(self.demo),
                      msg=B.english(self.msg) if lang == "en" else self.msg, ear=self.ear,
                      indexes=self._en_indexes if lang == "en" else self._tamil_indexes,
                      updated=self.updated, error=self.error,

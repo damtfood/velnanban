@@ -97,3 +97,16 @@ go.onclick = run;
 pickS.onchange = run;
 sym.onchange = () => { cost.value = ""; run(); };
 })();
+
+// நீட்டான sidebar: கூடுதல் button-கள் ஒரே மடிப்புக்குள்
+(() => {
+  const aside = document.querySelector("aside"), tabs = document.getElementById("tabs");
+  if (!aside || !tabs) return;
+  const box = document.createElement("details"), head = document.createElement("summary");
+  head.textContent = "⚙ கருவிகள் & பெயர்";
+  head.style.cssText = "cursor:pointer;padding:9px;border:1px solid #6b5a2e;border-radius:9px;margin:8px 0;font-size:13px";
+  box.append(head);
+  const keep = el => el.matches(".brand,nav,#addstock,#rmstock,#stnote,#dock,.blessing,details") || /அமைப்புகள்|Settings|Guide|வழிகாட்டி/.test(el.textContent) || el.querySelector("input[type=range]");
+  [...aside.children].filter(el => !keep(el)).forEach(el => box.append(el));
+  tabs.after(box);
+})();
