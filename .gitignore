@@ -13,3 +13,5 @@ assets/
 *.msix
 *.cer
 *.pfx
+_embedded.py
+rules_enc.py
