@@ -327,6 +327,7 @@ def create(core, on_open, on_touch):
 
     menu.Items.Add("✨ ஆசி / Bless").Click += do_bless
     menu.Items.Add("மறை / Hide").Click += lambda *_: form.Hide()
+    menu.Items.Add("❌ முழுவதும் மூடு / Exit").Click += lambda *_: getattr(core, "quit", lambda: None)()
     box.ContextMenuStrip = menu
 
     def down(_, e):

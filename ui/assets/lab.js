@@ -25,9 +25,13 @@ document.head.append(css);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const NAME = { CE: "CALL (CE)", PE: "PUT (PE)", WAIT: "WAIT" };
 const KIND = { CE: "call", PE: "put", WAIT: "wait" };
-const getParts = () => (window.curLang === "en")
-  ? [["final", "Final Decision"], ["app", "App Signal"], ["past", "Historical Match"], ["news", "News (English)"]]
-  : [["final", "Final முடிவு"], ["app", "App signal"], ["past", "பழைய data"], ["news", "News (English)"]];
+const getParts = () => {
+  const en = window.curLang === "en";
+  const base = en
+    ? [["final", "Final Decision"], ["app", "App Signal"], ["past", "Historical Match"], ["news", "News"]]
+    : [["final", "Final முடிவு"], ["app", "App signal"], ["past", "பழைய data"], ["news", "News"]];
+  return window.fvgOn === false ? base : [...base, ["fvg", en ? "FVG / SMC" : "FVG / SMC"]];
+};
 const post = (url, body) => fetch(url, { method: "POST", headers: { "X-Token": TOKEN }, body: JSON.stringify(body) }).then(r => { if (!r.ok) throw r.status; return r.json(); });
 
 const card = el("div", null, "card");
@@ -70,6 +74,7 @@ function explain(k, d) {
     if (x.call === "WAIT") return votes + (en ? ". Needs 2 on the same side and none opposite." : ". 2 ஒரே பக்கம், எதிர் பக்கம் இல்லாம வேணும்.");
     return votes + (en ? `. 2 or more agree: ${side(x.call)}.` : `. 2-க்கு மேல ஒத்துப்போகுது: ${side(x.call)}.`);
   }
+  if (k === "fvg") return x.why || "";
   if (k === "past" && x.up != null) {
     const pct = Math.round(100 * x.up / x.cases);
     return en ? `Of ${x.cases} similar days, ${x.up} rose in the next 30 min (${pct}%). CALL needs 60%+, PUT 40% or less.`
@@ -98,6 +103,7 @@ function detail() {
         el("div", en ? "Analysis only. Not financial advice. Never places orders." : "Analysis மட்டும். நிதி ஆலோசனை அல்ல. Order போடாது.", "mut")
       );
     }
+    if (k === "fvg" && x.structure) c.append(el("p", (window.curLang === "en" ? "Market structure: " : "Market structure: ") + x.structure));
     if (x.checks) {
       const pills = el("div", null, "pills");
       for (const [n, v] of x.checks) pills.append(el("span", `${n} ${v > 0 ? "▲" : v < 0 ? "▼" : "•"}`, "pill " + (v > 0 ? "up" : v < 0 ? "dn" : "nu")));
@@ -128,6 +134,7 @@ let lastSym = "";
 async function tick() {
   try {
     const s = await (await fetch("/api/state")).json();
+    window.fvgOn = s.fvg_smc !== false;
     const activeTab = typeof tab === "string" ? tab : null;
     symbol = activeTab || s.selected || (s.indexes && s.indexes[0] && s.indexes[0].name);
     if (!symbol) throw 0;
@@ -139,7 +146,7 @@ async function tick() {
     if (d.error) throw d.error;
     if (data && data.symbol !== d.symbol) ans.textContent = "";
     data = d;
-    const key = JSON.stringify([d.symbol, d.data, d.final, d.news.call, d.news.why, d.stale, d.accuracy, d.invalid]);
+    const key = JSON.stringify([d.symbol, d.data, d.final, d.news.call, d.news.why, d.fvg && d.fvg.call, d.stale, d.accuracy, d.invalid, window.fvgOn]);
     if (page.style.display === "block" && key !== drawn) detail();
     drawn = key;
     const head = el("b");

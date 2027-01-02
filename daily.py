@@ -1,8 +1,8 @@
 """தினமும் compare: 15 நிமிடத்துக்கு ஒரு முறை 4 முடிவுகளையும் சேமி, 30 நிமிடம் கழித்து சரியா பார்."""
 import csv
 
-FIELDS = "date time symbol price final app past news price30 move".split()
-SOURCES = ("final", "app", "past", "news")
+FIELDS = "date time symbol price final app past news fvg price30 move".split()
+SOURCES = ("final", "app", "past", "news", "fvg")
 WAIT_MIN = 30
 
 
@@ -38,6 +38,8 @@ class Daily:
                                     and r["time"][:3] + f"{int(r['time'][3:]) // 15 * 15:02d}" == slot for r in self.rows):
             row = dict(date=f"{now:%Y-%m-%d}", time=t, symbol=symbol, price=f"{price:.2f}", price30="", move="")
             row.update({s: (result.get(s) or {}).get("call", "WAIT") for s in SOURCES})
+            for s in SOURCES:
+                row.setdefault(s, "WAIT")
             self.rows.append(row)
             changed = True
         if changed:

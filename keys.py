@@ -79,7 +79,7 @@ PANEL = r"""
 #sbox{flex:none;border-radius:13px;padding:9px 11px;margin:8px 0 0;text-align:center;font-size:11.5px;color:#fff;line-height:1.45;border:1px solid rgba(255,255,255,.15)}#sbox div{white-space:pre-line}#sbox b{display:block;font-size:18px;letter-spacing:.4px}#sbox[hidden]{display:none}#sbox.green{background:linear-gradient(135deg,#0f8a4b,#0b6b3a)}#sbox.red{background:linear-gradient(135deg,#b4232c,#841820)}#sbox.yellow{background:linear-gradient(135deg,#f5c142,#d49818);color:#141000}#sbox.grey{background:#212840}</style>
 <div id="sbox" hidden></div>
 <div id="vbar"><div id="fc"></div><div class="vrow"><button type="button" id="vmute" title="Mute">🔊</button><input type="range" id="vvol" min="0" max="100"><button type="button" id="vgen" title="Voice">👨</button><button type="button" id="vlang" title="Switch Tamil / English">தமிழ்</button></div></div>
-<button type="button" id="cfgbtn">⚙ Settings · v39</button>
+<button type="button" id="cfgbtn">⚙ Settings · v42</button>
 <div id="cfg" hidden><div><div style="display:flex;justify-content:space-between;align-items:center"><b id="cfgtitle" style="color:#e8c15f;font-size:15px">Settings</b><button type="button" id="cfgx">✕</button></div>
 <div class="tabs">
   <button type="button" data-tab="general" id="ct-gen">⚡ Data &amp; Auto</button>
@@ -209,7 +209,7 @@ setInterval(async () => {
   el("vmute").textContent = cur.mute ? "🔇" : "🔊";
   el("vgen").textContent = cur.voice_gender === "female" ? "👩" : "👨";
   el("vlang").textContent = cur.lang === "en" ? "EN" : "தமிழ்";
-  el("cfgbtn").textContent = cur.lang === "en" ? "⚙ Settings · v39" : "⚙ அமைப்புகள் · v39";
+  el("cfgbtn").textContent = cur.lang === "en" ? "⚙ Settings · v42" : "⚙ அமைப்புகள் · v42";
   const en = cur.lang === "en";
   if (el("cfgtitle")) el("cfgtitle").textContent = en ? "Settings" : "அமைப்புகள்";
   if (el("ct-gen")) el("ct-gen").textContent = en ? "⚡ Data & Auto" : "⚡ தரவு & Auto";

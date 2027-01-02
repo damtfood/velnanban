@@ -281,6 +281,11 @@ def _setup_info_arr(o, h, l, c, trend, ma50, ha, rsi, sdir, struct, pa, i):
 
 
 STRICT = False      # app cfg-லிருந்து set ஆகும்
+STRICT_MAX = 1      # நாளுக்கு அதிகபட்ச trade (balanced = 2)
+try:
+    from rules_enc import STRATEGY as MODES
+except Exception:
+    from rules_src import STRATEGY as MODES   # (ATR multiple, நாளுக்கு max trade) ஒவ்வொரு mode-க்கும்
 BLOCK = {}          # "YYYY-MM-DD" -> datetime.time: அந்த நேரத்திலிருந்து புது setup இல்லை (event day / VIX)
 STRICT_ATR, STRICT_WHY = 2.5, "Strict: பெரிய momentum candle + 200 EMA"
 
@@ -319,8 +324,8 @@ def chance_status(b, now):
         head = f"Strict scan ஓடுது ✅ {len(closes)} candle, கடைசி {x.name + pd.Timedelta(minutes=TF):%H:%M}. "
         if now.time() > LAST_ENTRY:
             return head + "15:00 ஆச்சு, புது chance எடுக்காது."
-        if replay(b, now.date())[3]:
-            return head + "இன்றைய ஒரே trade முடிஞ்சது. இனி வேண்டாம்."
+        if replay(b, now.date())[3] >= STRICT_MAX:
+            return head + "இன்றைய trade limit முடிஞ்சது. இனி வேண்டாம்."
         return head + ("Setup இருக்கு." if strict_finder(b)(i)[0]
                        else "பெரிய momentum candle இன்னும் இல்லை. காத்திரு (பல நாள் trade-ஏ வராது).")
     head = f"Scan ஓடுது ✅ {len(closes)} candle பார்த்தாச்சு, கடைசி {x.name + pd.Timedelta(minutes=TF):%H:%M}. "
@@ -442,7 +447,7 @@ def replay(b, day, log=None, done=None, find=None):
                 breakeven(pos, hi, li)
             continue
         since = BLOCK.get(str(dates[i]))
-        if FIRST_ENTRY <= close_times[i] <= LAST_ENTRY and not (strict and trades) \
+        if FIRST_ENTRY <= close_times[i] <= LAST_ENTRY and not (strict and trades >= STRICT_MAX) \
                 and not (since is not None and close_times[i] >= since):
             s, why, score = find(i) if find else _setup_info_arr(o, h, l, c, trend, ma50, ha, rsi, sdir, struct, pa, i)
             if s:

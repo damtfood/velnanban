@@ -4,7 +4,7 @@ Store-ல இல்லாம (plain exe / dev run) run ஆனா graceful-ஆ Fa
 import asyncio
 
 ADDON_STORE_ID = "9N74B7W37R5C"  # velnanban.pro.monthly add-on-ன் Store ID
-FREE_MODE = True   # இப்போதைக்கு trial / subscription தடை இல்லை. பிறகு False ஆக்கு.
+FREE_MODE = False   # இப்போதைக்கு trial / subscription தடை இல்லை. பிறகு False ஆக்கு.
 
 
 def is_subscription_active() -> bool:

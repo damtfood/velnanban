@@ -3,13 +3,14 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  IgnorableNamespaces="uap rescap desktop">
 
   <!-- Identity/Publisher: Partner Center "Product Identity" page-ல கொடுக்கும் exact மதிப்பை இங்க copy செய்-->
   <Identity
     Name="DhineshkumarAdpc-MuruganT.VelNanban"
     Publisher="CN=53E6F87B-2495-481C-8928-87970AE3DB6C"
-    Version="1.0.0.0"
+    Version="1.0.40.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
@@ -37,6 +38,11 @@
         Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="VelNanban.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="VelNanbanStartup" Enabled="false" DisplayName="Vel Nanban" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

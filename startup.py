@@ -59,6 +59,8 @@ def apply(cfg):
     """ஏதாவது ஒரு switch on என்றால் Run entry; இரண்டும் off என்றால் நீக்கு."""
     if sys.platform != "win32":
         return
+    if "WindowsApps" in sys.executable:      # Store app: registry Run வேலை செய்யாது
+        return store_autorun(cfg["autorun_app"] or cfg["autorun_pet"])
     import winreg
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
         if cfg["autorun_app"] or cfg["autorun_pet"]:
@@ -68,6 +70,34 @@ def apply(cfg):
                 winreg.DeleteValue(key, VALUE)
             except FileNotFoundError:
                 pass
+
+
+def store_autorun(on):
+    import asyncio
+
+    async def change():
+        from winsdk.windows.applicationmodel import StartupTask
+        task = await StartupTask.get_async("VelNanbanStartup")
+        if not on:
+            task.disable()
+        elif int(await task.request_enable_async()) not in (2, 4):     # Enabled, EnabledByPolicy
+            raise OSError("Windows Settings > Apps > Startup-ல் Vel Nanban-ஐ on செய்")
+
+    try:
+        asyncio.run(change())
+    except OSError:
+        raise
+    except Exception as ex:
+        raise OSError(str(ex)) from None
+
+
+def booted_now():
+    """Store startup-ல் --startup வராது: Windows on ஆன 3 நிமிடத்துக்குள் என்றால் startup என கொள்."""
+    if sys.platform != "win32" or "WindowsApps" not in sys.executable:
+        return False
+    import ctypes
+    ctypes.windll.kernel32.GetTickCount64.restype = ctypes.c_uint64
+    return ctypes.windll.kernel32.GetTickCount64() < 180_000
 
 
 def windows(cfg, at_startup):

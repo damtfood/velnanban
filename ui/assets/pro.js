@@ -14,7 +14,8 @@
   const vixMax = field("VIX limit (0 = off)", "vix_max"), events = field("Event dates 2027-02-01,..", "events");
   card.append(view, form);
   const main = document.querySelector("main"), row = main?.querySelector(".row");
-  if (row) row.after(card); else (main || document.body).prepend(card);
+  const chart = [...document.querySelectorAll(".card")].find(c => c.textContent.includes("Live Chart"));
+  if (chart) chart.after(card); else if (row) row.after(card); else (main || document.body).prepend(card);
   const color = s => /^(UP|CE)$/.test(s) ? "#22d38a" : /^(DOWN|PE)$/.test(s) ? "#ff5c6e" : "#f5b832";
   const chip = (text, c) => el("span", text, `display:inline-block;margin:3px 5px 0 0;padding:3px 9px;border-radius:20px;border:1px solid ${c};color:${c};font-size:12px`);
   async function tick() {
@@ -39,7 +40,7 @@
       }
       if (calls && calls.symbol === name) {
         const four = el("div", null, "margin-top:4px");
-        [["Final", "final"], ["App", "app"], [en ? "History" : "பழைய data", "past"], ["News", "news"]].forEach(([title, k]) => {
+        (calls.fvg !== undefined ? [["Final", "final"], ["App", "app"], [en ? "History" : "பழைய data", "past"], ["News", "news"], ["FVG/SMC", "fvg"]] : [["Final", "final"], ["App", "app"], [en ? "History" : "பழைய data", "past"], ["News", "news"]]).forEach(([title, k]) => {
           const call = calls[k]?.call, label = call === "CE" ? "CALL" : call === "PE" ? "PUT" : "WAIT";
           four.append(chip(title + ": " + label, color(call)));
         });

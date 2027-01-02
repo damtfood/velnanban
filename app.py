@@ -20,6 +20,7 @@ import petwin
 import license_store
 import mktlab
 import pro
+import extras
 import daily
 import options
 import outlook
@@ -73,7 +74,10 @@ class Core:
         self.cfg = S.load()
         self.name, self.mode, self.front = self.cfg["name"], "run", "main"
         K.enabled = self.cfg["source"] == "kite"
-        E.STRICT = not demo and self.cfg.get("strict", True)
+        self.set_mode(None if not demo else "old")
+        mktlab.LANG = self.cfg.get("lang", "ta")
+        mktlab.FVG_ON = self.cfg.get("fvg_smc", True)
+        self.tf_trend = {}
         self.locked = bool(self.cfg["lock"])
         self.tts, self.tts_lock = {}, threading.Lock()
         self.bars, self.fast, self.box = {}, {}, {}
@@ -304,6 +308,10 @@ class Core:
                         item["candles"] = item["candles"][1:] + [[f"{cur.index[0].floor('5min'):%H:%M}",
                             num(cur.Open.iloc[0]), num(cur.High.max()), num(cur.Low.min()), num(cur.Close.iloc[-1]),
                             *item["candles"][-1][5:]]]
+                    try:
+                        self.timeframe(label, ticker, item, raw, now)
+                    except Exception as ex:
+                        errors.append(f"{label} chart: {ex}")
                 if len(raw):
                     item["note"] += (" · " if item["note"] else "") + f"கடைசி data {raw.index[-1]:%d/%m %H:%M}"
                 if not self.demo:
@@ -564,12 +572,22 @@ class Core:
         if isinstance(d.get("events"), str):
             found = sorted({x for x in d["events"].replace(" ", "").split(",") if len(x) == 10 and x[4] == x[7] == "-"})
             self.setting("events", found[:60])
+        if d.get("tf") in extras.FRAMES:
+            self.setting("tf", d["tf"])
+        if d.get("signal_mode") in E.MODES:
+            self.setting("signal_mode", d["signal_mode"])
+            self.set_mode(d["signal_mode"])
         if "strict" in d:
-            E.STRICT = bool(d["strict"])
-            self.setting("strict", E.STRICT)
+            self.setting("signal_mode", "strict" if d["strict"] else "old")
+            self.set_mode()
+        if "fvg_smc" in d:
+            self.setting("fvg_smc", bool(d["fvg_smc"]))
+            mktlab.FVG_ON = bool(d["fvg_smc"])
         if "simple" in d:
             self.setting("simple", bool(d["simple"]))
         if d.get("lang") in ("ta", "en"):
+            mktlab.LANG = d["lang"]
+            mktlab.cache.pop(("news", self.selected), None)
             self.setting("lang", d["lang"])
         if d.get("voice_gender") in ("male", "female"):
             self.setting("voice_gender", d["voice_gender"])
@@ -606,6 +624,29 @@ class Core:
             return f"VIX {limit}-ஐ தாண்டியது"
         E.BLOCK.pop(today, None)
         return ""
+
+    def set_mode(self, name=None):
+        name = name or self.cfg.get("signal_mode") or ("strict" if self.cfg.get("strict", True) else "old")
+        E.STRICT_ATR, E.STRICT_MAX = E.MODES[name]
+        E.STRICT, self.signal_mode = name != "old", name
+
+    def timeframe(self, label, ticker, item, raw, now):
+        """தேர்ந்த timeframe chart; அந்த candle-ன் trend மாறினால் தகவல் alert."""
+        tf = self.cfg.get("tf", 5)
+        item["tf"] = tf
+        if tf == 5:
+            return
+        df = extras.bars(raw, now, tf, ticker)
+        if df is None or not len(df):
+            item["candles"] = []
+            return
+        item["candles"] = extras.candles(df, tf, lambda v: round(float(v), 2))
+        closed = df.Close.iloc[:-1]
+        side, key = pro.trend(closed), (label, tf)
+        before, self.tf_trend[key] = self.tf_trend.get(key), side
+        if before and before != side and side != "SIDE" and label == self.selected and self.mode == "run":
+            name = "1 நாள்" if tf == 1440 else f"{tf} நிமிட"
+            self.say("alert", f"{E.NAMES.get(label, label)} {name} போக்கு {pro.TA[side][:-2]}. தகவல் மட்டும், trade signal அல்ல.")
 
     def pro(self, label, item, b, raw, now):
         vix = self.vix()
@@ -851,8 +892,8 @@ class Core:
             lang = self.cfg.get("lang", "ta")
             ai_state = B.english(ai.state) if (lang == "en" and ai.state) else ai.state
             s = dict(ver=self._ver, box=self.box, volume=self.cfg.get("volume", 90), mute=self.cfg.get("mute", False),
-                     lang=lang, voice_gender=self.cfg.get("voice_gender", "male"),
-                     strict=E.STRICT, simple=self.cfg.get("simple", True),
+                     lang=lang, voice_gender=self.cfg.get("voice_gender", "male"), fvg_smc=mktlab.FVG_ON,
+                     strict=E.STRICT, signal_mode=self.signal_mode, tf=self.cfg.get("tf", 5), simple=self.cfg.get("simple", True),
                      selected=self.selected, user=self.name, mode=self.mode, front=self.front, demo=bool(self.demo),
                      msg=B.english(self.msg) if lang == "en" else self.msg, ear=self.ear,
                      indexes=self._en_indexes if lang == "en" else self._tamil_indexes,
@@ -985,6 +1026,9 @@ def serve(core, port=PORT):
                     return self.send(200, b"{}")
                 if core.locked:
                     return self.send(423, b"{}")
+                if p == "/api/fullscreen":
+                    getattr(core, "fullscreen", lambda: None)()
+                    return self.send(200, b"{}")
                 if p == "/api/lock":
                     core.locked = bool(core.cfg["lock"])
                     core.hush.set()
@@ -1069,7 +1113,7 @@ def main():
     import webview, pystray
     from PIL import Image
     url = f"http://127.0.0.1:{port}"
-    show_main, show_pet = S.windows(core.cfg, "--startup" in sys.argv)
+    show_main, show_pet = S.windows(core.cfg, "--startup" in sys.argv or S.booted_now())
     core.front = "main" if show_main else "pet"
     win = webview.create_window("வேல் நண்பன்", url, min_size=(900, 600), background_color="#0a0b0d",
                                 hidden=not show_main, **{"width": 1280, "height": 780, **saved_window(core.cfg.get("window"))})
@@ -1167,6 +1211,8 @@ def main():
         pystray.MenuItem("திற", lambda *_: show(), default=True),
         pystray.MenuItem("முழுவதும் மூடு", quit_app)))
     core.show = show
+    core.fullscreen = win.toggle_fullscreen
+    core.quit = lambda: threading.Thread(target=quit_app, args=(tray, None), daemon=True).start()
     core.notify = lambda title, text: tray.notify(text, title) if tray.HAS_NOTIFICATION else None
     win.events.closing += closing
     win.events.before_show += lambda: make_pet()
