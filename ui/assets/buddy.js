@@ -62,7 +62,7 @@ const getLang = () => (window.curLang || prefs.lang || "ta");
 
 let _svgSeq = 0;
 function face(mood = "love") {
-  const pose = mood === "alert" || mood === "happy" ? "fly" : "stand";
+  const pose = "stand";
   return `<img class="vel-real mood-${mood}" src="/assets/pet-${pose}.webp" alt="முருகன்" style="width:100%;height:100%;object-fit:contain">`;
 }
 function oldVel(mood) {

@@ -209,23 +209,28 @@ def create(core, on_open, on_touch):
             g.DrawString(st["quip"], qfont, B["gold_txt"], RectangleF(82.0, 70.0, 136.0, 21.0), fmt)
 
         # மனநிலைக்கு ஏற்ற pose: alert/happy = பறக்கும், சில நேரம் சவாரி, இல்லையேல் அருகில் நிற்கும்
-        if st["mood"] in ("alert", "happy") and show_bub:
-            st["land"] = now            # செய்தி முடிந்ததும் மறுபடி இறங்கும்
+        # message வரும்போது: நின்று பேசுவார். இல்லையேல் சும்மா நிற்பார். பறப்பது app திறக்கும்போது மட்டும்.
+        speaking = talk or (show_bub and age < 1.5 + n * 0.07)
+        if show_bub or talk:
+            st["land"] = 0.0
         t = now - st["land"]
         dx = dy = 0.0
-        if t < 0.05 or (st["mood"] in ("alert", "happy") and show_bub):
-            name, dy = "flying_up", 7.0 * math.sin(now * 5.0)
-        elif t < 2.2:                   # பறந்து மெதுவா இறங்குதல்
+        if t < 2.2:                     # பறந்து மெதுவா இறங்குதல்
             left = (1.0 - t / 2.2) ** 3
-            name, dy, dx = "flying_up", -95.0 * left + 4.0 * math.sin(now * 9.0) * left, 45.0 * left
+            name, dy, dx = "flying_up", -95.0 * left, 45.0 * left
         elif clips["dismount"] and t < 2.2 + len(clips["dismount"]) / 12.0:
             name = "dismount"           # மயிலில் இருந்து இறங்குதல் (video)
         else:
-            name = "riding_perched" if talk or act in ("sway", "spin") else "standing_beside"
-            dy = -8.0 * abs(math.sin(now * 3.2)) if act == "bless" else 0.0
-            dx = 4.0 * math.sin(now * 36.0) if act == "shake" else 0.0
+            name = "standing_beside"
+            dx = 4.0 * math.sin(now * 36.0) if act == "shake" and not speaking else 0.0
         if name == "dismount":
-            pic = clips[name][int((t - 2.2) * 12)]
+            pic = clips[name][min(int((t - 2.2) * 12), len(clips[name]) - 1)]
+        elif name == "standing_beside" and len(clips[name]) >= 40:
+            # video frames: 0-11 = அமைதி, 14-39 = வாய் அசைத்து கை காட்டிப் பேசுதல்
+            lo, hi = (14, 39) if speaking else (0, 11)
+            span = hi - lo
+            i = int(now * 12) % (2 * span)
+            pic = clips[name][lo + (i if i <= span else 2 * span - i)]
         else:
             pic = clips[name][int(now * 12) % len(clips[name])] if clips[name] else pics[name]
         if name == "standing_beside" and not clips[name] and now % 3.7 < 0.17:
