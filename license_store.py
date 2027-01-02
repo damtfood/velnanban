@@ -28,7 +28,7 @@ def is_subscription_active() -> bool:
         return False           # network/Store service பிரச்சனை என்றால் fail-safe False
 
 
-def require_subscription_or_trial(trial_days_used: int, trial_limit: int = 0) -> tuple[bool, str]:
+def require_subscription_or_trial(trial_days_used: int, trial_limit: int = 7) -> tuple[bool, str]:
     """Settings/app.py-ல call செய்ய: (அனுமதியா, காரணம்)."""
     if FREE_MODE:
         return True, ""

@@ -132,8 +132,18 @@ class Core:
             E.BLOCK.update({d: dt.time(0, 0) for d in self.cfg.get("events", [])})
         self.sources = {}                       # ticker -> data எங்கிருந்து வந்தது
         self.feed = {}                          # ticker -> பின்னணியில் எடுத்த புதிய data
+        self.license_at = 0
+        self.check_license()
+
+    def check_license(self):
+        """7 நாள் free trial; பிறகு Store subscription. ஒரு மணி நேரத்துக்கு ஒருமுறை சரிபார்."""
+        if time.time() - self.license_at < 3600:
+            return
+        self.license_at = time.time()
         self.licensed, self.license_note = license_store.require_subscription_or_trial(
             S.trial_days_used(self.cfg))
+        if self.demo:
+            self.licensed, self.license_note = True, ""
 
     def connect(self):
         """திறந்ததும் Gemini, Angel தானாக connect; net இல்லையென்றால் மறுபடி முயற்சி."""
@@ -208,6 +218,8 @@ class Core:
         return bool(data)
 
     def say(self, mood, text, urgent=False):
+        if urgent and not getattr(self, "licensed", True) and not text.startswith("⏰"):
+            return                                  # trial முடிந்தது: signal அறிவிப்பு இல்லை
         with self.qlock:
             self.queue.append((mood, text, urgent))
 
@@ -393,6 +405,10 @@ class Core:
                     out.append(dict(old, kind="wait", title="Data பழையது", text="டிரேட் எடுக்க வேண்டாம்.",
                                     levels=None, adv=None, trade=stale))
         out = [i for i in out if i["name"] in self.symbols()]
+        self.check_license()
+        if not self.licensed:                       # chart, விலை தெரியும்; signal மட்டும் பூட்டு
+            out = [dict(i, kind="wait", title="Trial முடிஞ்சது", text=self.license_note,
+                        trade=None, levels=None, adv=None, pro=None) for i in out]
         tamil_out = B.tamil(out)
         en_out = B.english(out)
         speak = self.mode == "run"
@@ -796,10 +812,10 @@ class Core:
                 if price is None:          # live feed இல்லை: BUY/SELL காட்டாதே, ஆனால் நிலை சொல்
                     self.box = self.status_box(now, label, "1 விநாடி live feed இல்லை: scalp signal நிறுத்தம்")
                     continue
-                self.box = dict(box, name=label, stats=self.fast[label].stats())
                 if not self.licensed:
-                    self.box["note"] = (self.box.get("note") or self.license_note)
-                    self.box["demo"] = True
+                    self.box = self.status_box(now, label, self.license_note)
+                    continue
+                self.box = dict(box, name=label, stats=self.fast[label].stats())
                 if say and self.mode == "run" and not self.locked:
                     self.say("alert", f"{E.NAMES[label]}. {say}", True)
                     threading.Thread(target=self.flush, daemon=True).start()     # scalping நிற்கக் கூடாது
