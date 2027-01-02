@@ -62,6 +62,10 @@ const getLang = () => (window.curLang || prefs.lang || "ta");
 
 let _svgSeq = 0;
 function face(mood = "love") {
+  const pose = mood === "alert" || mood === "happy" ? "fly" : "stand";
+  return `<img class="vel-real mood-${mood}" src="/assets/pet-${pose}.webp" alt="முருகன்" style="width:100%;height:100%;object-fit:contain">`;
+}
+function oldVel(mood) {
   const id = `vl${++_svgSeq}`;
   const [ac1, ac2, ac3] = AURA_COLORS[mood] || AURA_COLORS.love;
   const clipId = `${id}bclip`;

@@ -51,6 +51,16 @@
   moon.onclick = () => { paint(!night); post("/api/prefs", { night }); };
   document.querySelector("aside")?.append(moon);
 
+  // உங்கள் பெயர்
+  const names = [["name", "உங்க பெயர் (தமிழ்)"], ["name_en", "Your name (English)"]].map(([k, label]) => {
+    const i = el("input", null, "width:100%;margin:4px 0;padding:8px;box-sizing:border-box");
+    i.placeholder = label; i.maxLength = 30;
+    i.onchange = () => post("/api/prefs", { [k]: i.value });
+    document.querySelector("aside")?.append(i);
+    return [k === "name" ? "user" : k, i];
+  });
+  const showNames = s => names.forEach(([k, i]) => { if (document.activeElement !== i) i.value = s[k] === "டேய்" ? "" : s[k] || ""; });
+
   // 4. மயில் மீது முருகன், வேலுடன்
   const style = el("style");
   style.textContent = "@keyframes vfly{0%{transform:translate(-260px,0)}25%{transform:translate(25vw,-50px)}50%{transform:translate(50vw,10px)}75%{transform:translate(75vw,-40px)}100%{transform:translate(110vw,-10px)}}@keyframes vflap{50%{transform:rotate(-9deg) scaleY(.88)}}@keyframes vpop{0%{transform:scale(.3) rotate(-8deg)}70%{transform:scale(1.08) rotate(3deg)}100%{transform:scale(1)}}";
@@ -78,6 +88,7 @@
     try {
       const s = await (await fetch("/api/state")).json();
       paint(s.night);
+      showNames(s);
       buttons.forEach(([tf, b]) => b.style.borderColor = tf === s.tf ? "#22d38a" : "#6b5a2e");
       for (const i of s.indexes || []) {
         const t = i.trade; if (!t) continue;
